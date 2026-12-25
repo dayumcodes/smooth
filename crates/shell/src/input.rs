@@ -131,8 +131,12 @@ impl App {
                         self.drag_app(n, x);
                     }
                     // The island at the top moves along the edge and nowhere else.
-                    (Slot::Bar(Island::Pill), None) if far > ISLAND_DRAG && self.st.cfg.bar.island && self.shown.panel.is_none() => {
+                    (Slot::Bar(Island::Pill), None) if far > ISLAND_DRAG && self.st.cfg.bar.island => {
                         self.hide_tip();
+                        // A panel that opened under the pointer does not stop the island from moving.
+                        if self.shown.panel.is_some() {
+                            self.close(false);
+                        }
                         self.grab = Grab::IslandX;
                         self.drag_island_x(x);
                     }
@@ -579,19 +583,28 @@ impl App {
             self.set(|c| c.bar.pins = Some(pins));
         }
     }
-    /// Move the island along the top edge: the pointer's place across the screen, kept off the ends.
+    /// Move the island along the top edge: the pointer's place across the screen, kept off the ends so
+    /// the whole island stays on the screen.
     fn drag_island_x(&mut self, x: f32) {
         let w = self.screens.first().map(|s| s.ctx.w).unwrap_or(1920.0);
-        let f = (x / w).clamp(0.0, 1.0);
+        let half = (crate::views::island::PILL.0 / 2.0 + 8.0) / w;
+        let f = (x / w).clamp(half, 1.0 - half);
+        self.shown.held = Some((Island::Pill, x));
         if (f - self.st.cfg.bar.island_x).abs() > 0.0005 {
             self.st.cfg.bar.island_x = f;
             self.dirty |= topic::VIEW;
+            // Written while it moves, so the place is kept even if the release goes astray.
+            self.unsaved.config = true;
+            self.after(Tick::Save, 900);
         }
     }
-    /// Keep where the island was left along the top edge.
+    /// Keep where the island was left along the top edge. The live config already holds the new
+    /// place, so `set` would see nothing to do and write nothing: say it is unsaved here instead.
     fn keep_island_x(&mut self) {
-        let f = self.st.cfg.bar.island_x;
-        self.set(|c| c.bar.island_x = f);
+        self.shown.held = None;
+        self.dirty |= topic::VIEW;
+        self.unsaved.config = true;
+        self.after(Tick::Save, 400);
     }
     fn drag_island(&mut self, n: usize, i: Island, x: f32) {
         self.shown.held = Some((i, x));
