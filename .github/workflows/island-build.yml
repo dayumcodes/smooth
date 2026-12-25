@@ -32,3 +32,5 @@ jobs:
           name: smooth-island
           path: target/release/smooth.exe
           if-no-files-found: error
+
+# re-run after the island test fix
