@@ -330,7 +330,9 @@ impl Overlay {
                     self.bar.push((*i, s));
                 }
                 None => {
-                    let s = Surface::new(&cx, &self.style, size, &what, *r, edge)?;
+                    // The island grows out of its top edge, wherever the bar itself sits.
+                    let anchor = if st.cfg.bar.island && *i == Island::Pill { (0.5, 0.0) } else { edge };
+                    let s = Surface::new(&cx, &self.style, size, &what, *r, anchor)?;
                     let c = Carrier::new(&self.gfx, &s.glass)?;
                     self.bars.Children()?.InsertAtTop(&c.visual)?;
                     if first || !self.side.shows(*i) {

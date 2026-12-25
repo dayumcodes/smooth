@@ -511,6 +511,16 @@ fn pill(f: &mut Flow, st: &State) {
     let c = f.c;
     match st.pill() {
         Pill::Idle => {
+            // The island rests as a clock, the way a notch does.
+            if st.cfg.bar.island {
+                let day = Date::of(st.now);
+                f.gap(14.0);
+                f.text(&format!("{} {}", weekday_short(day.weekday()), day.d), 12.5, 400, c.dim);
+                f.gap(8.0);
+                f.sized(&st.clock(minutes(st.now)), &st.clock(20 * 60), 13.5, 600, c.text);
+                f.gap(16.0);
+                return;
+            }
             f.gap(18.0);
             f.add(8.0, |ui, r| ui.p.circle(r.cx(), r.cy(), 3.5, c.accent));
             f.gap(9.0);
