@@ -109,12 +109,16 @@ pub struct Glass {
 }
 
 const NAMES: [&HSTRING; 5] = [h!("px"), h!("py"), h!("w"), h!("h"), h!("r")];
+/// How far a notch's body is inset at each end, and how far it is lifted past the screen's edge so
+/// that only the corners away from the edge round off. Zero for a floating glass.
+const SH: &HSTRING = h!("sh");
+const LIFT: &HSTRING = h!("lift");
 
 impl Glass {
     pub fn new(gfx: &Rc<Gfx>, overlay: (f32, f32)) -> Result<Glass> {
         let c = &gfx.compositor;
         let props = c.CreatePropertySet()?;
-        for n in NAMES.iter().chain(&[h!("ax"), h!("ay")]) {
+        for n in NAMES.iter().chain(&[h!("ax"), h!("ay"), SH, LIFT]) {
             props.InsertScalar(n, 0.0)?;
         }
         let expr = |e: &HSTRING| -> Result<ExpressionAnimation> {
@@ -122,10 +126,11 @@ impl Glass {
             x.SetReferenceParameter(h!("g"), &props)?;
             Ok(x)
         };
-        const POS: &str = "Vector2(g.px - g.w * g.ax, g.py - g.h * g.ay)";
+        // A notch hangs from the edge: its body is inset by its shoulders and lifted past the edge.
+        const POS: &str = "Vector2(g.px - g.w * g.ax + g.sh, g.py - g.h * g.ay - g.lift)";
         let pos2 = expr(&HSTRING::from(POS))?;
         let pos3 = expr(&HSTRING::from("Vector3(g.px - g.w * g.ax, g.py - g.h * g.ay, 0)"))?;
-        let size = expr(h!("Vector2(g.w, g.h)"))?;
+        let size = expr(h!("Vector2(Max(g.w - 2 * g.sh, 1), g.h + g.lift)"))?;
         let radius = expr(h!("Vector2(Min(g.r, g.h / 2), Min(g.r, g.h / 2))"))?;
 
         let geo = c.CreateRoundedRectangleGeometry()?;
@@ -151,8 +156,8 @@ impl Glass {
         let rim = c.CreateShapeVisual()?;
         rim.SetSize(Vector2 { X: overlay.0, Y: overlay.1 })?;
         let line = c.CreateRoundedRectangleGeometry()?;
-        line.StartAnimation(h!("Offset"), &expr(h!("Vector2(g.px - g.w * g.ax + 0.5, g.py - g.h * g.ay + 0.5)"))?)?;
-        line.StartAnimation(h!("Size"), &expr(h!("Vector2(Max(g.w - 1, 0), Max(g.h - 1, 0))"))?)?;
+        line.StartAnimation(h!("Offset"), &expr(h!("Vector2(g.px - g.w * g.ax + g.sh + 0.5, g.py - g.h * g.ay - g.lift + 0.5)"))?)?;
+        line.StartAnimation(h!("Size"), &expr(h!("Vector2(Max(g.w - 2 * g.sh - 1, 0), Max(g.h + g.lift - 1, 0))"))?)?;
         line.StartAnimation(h!("CornerRadius"), &expr(h!("Vector2(Min(g.r, g.h / 2) - 0.5, Min(g.r, g.h / 2) - 0.5)"))?)?;
         let shape = c.CreateSpriteShapeWithGeometry(&line)?;
         shape.SetStrokeThickness(1.0)?;
@@ -274,6 +279,14 @@ impl Glass {
     fn numbers(&self, s: Shape) -> [f32; 5] {
         let (ax, ay) = self.anchor.get();
         [s.rect.x + s.rect.w * ax, s.rect.y + s.rect.h * ay, s.rect.w, s.rect.h, s.radius]
+    }
+
+    /// Hang the glass from the screen's top edge as a notch: `sh` of shoulder at each end, and the
+    /// body lifted `lift` past the edge so its top corners are cut off by the screen and only the
+    /// bottom ones round. `sh` and `lift` of 0 make it a floating glass again.
+    pub fn hang(&self, sh: f32, lift: f32) -> Result<()> {
+        self.props.InsertScalar(SH, sh)?;
+        self.props.InsertScalar(LIFT, lift)
     }
 
     /// Change the resting point without moving anything.

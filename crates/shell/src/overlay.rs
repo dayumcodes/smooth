@@ -335,6 +335,7 @@ impl Overlay {
                     if *i == Island::Apps {
                         s.page.turn(&cx, panel.as_ref().is_some_and(|p| p.what == What::Start))?;
                     }
+                    hang(st, *i, &s)?;
                     self.bar.push((*i, s));
                 }
                 None => {
@@ -350,6 +351,7 @@ impl Overlay {
                         s.glass.pop_in(px(*r, self.scale).center_point(), motion.popover())?;
                     }
                     self.carriers.push((*i, c));
+                    hang(st, *i, &s)?;
                     self.bar.push((*i, s));
                 }
             }
@@ -838,4 +840,16 @@ mod tests {
         assert_eq!(Side::of(Scene { middle: true, ..away }), Side::Panel);
         assert!(Side::Pill.shows(Island::Pill) && !Side::Pill.shows(Island::Apps));
     }
+}
+
+/// The island hangs from the screen's edge as PixelPerch's notch does: shoulders at its ends, and its
+/// body lifted past the edge so only the corners away from the edge round off. The thin line has no
+/// shoulders, as PixelPerch's has none.
+fn hang(st: &State, i: Island, s: &Surface) -> Result<()> {
+    if !st.cfg.bar.island || !(i == Island::Pill || matches!(s.what, What::IslandPanel)) {
+        return Ok(());
+    }
+    let lift = views::radius(&s.what, s.rect.h).min(s.rect.h / 2.0);
+    let sh = if i == Island::Pill && s.rect.h < 12.0 { 0.0 } else { views::island::SHOULDER };
+    s.glass.hang(sh, lift)
 }

@@ -7,7 +7,9 @@ use smooth_core::i18n::{month, month_short, tr, weekday, weekday_short};
 use smooth_core::rect;
 
 /// The pill at rest, and the panel it opens: PixelPerch's idle clock and its open island.
-pub const PILL: (f32, f32) = (148.0, 30.0);
+pub const PILL: (f32, f32) = (172.0, 30.0);
+/// The shoulder at each end of the notch, PixelPerch's SHOULDER_DIP.
+pub const SHOULDER: f32 = 12.0;
 pub const PANEL: (f32, f32) = (560.0, 260.0);
 /// The thin line the island rests as while a window is under it, PixelPerch's slim island.
 pub const SLIM: (f32, f32) = (120.0, 6.0);

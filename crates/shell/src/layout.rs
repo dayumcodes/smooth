@@ -76,7 +76,8 @@ fn tap_island(mut out: Vec<(Island, Rect)>, st: &State, sh: &Shared, ctx: &Ctx, 
         _ => bar::size(st, sh, *ctx, Island::Pill),
     };
     let x = ((ctx.w - w) / 2.0).round().clamp(MARGIN, (ctx.w - w - MARGIN).max(MARGIN));
-    out.push((Island::Pill, rect(x, MARGIN, w, h)));
+    // It hangs from the screen's edge, as PixelPerch's notch does.
+    out.push((Island::Pill, rect(x, 0.0, w, h)));
     out
 }
 
@@ -119,7 +120,7 @@ mod tests {
             st.cfg.bar.island = true;
             let v = islands(&st, &sh, &mut ctx, None);
             let pill = v.iter().find(|i| i.0 == Island::Pill).expect("the island is there").1;
-            assert_eq!((pill.y, pill.h), (MARGIN, crate::views::island::PILL.1), "it floats at the top of the screen");
+            assert_eq!((pill.y, pill.h), (0.0, crate::views::island::PILL.1), "it hangs from the top of the screen");
             assert!((pill.cx() - w / 2.0).abs() <= 1.0, "{pill:?} on {w}");
             // The bar keeps its own islands, on its own line at the bottom.
             assert!(v.iter().any(|i| i.0 == Island::Status) && v.iter().any(|i| i.0 == Island::Apps));
@@ -130,7 +131,7 @@ mod tests {
             // What the island opens grows downward from it, and it stays where it is.
             let v = islands(&st, &sh, &mut ctx, Some((Island::Pill, (456.0, 700.0))));
             let pill = v.iter().find(|i| i.0 == Island::Pill).unwrap().1;
-            assert_eq!((pill.y, pill.w, pill.h), (MARGIN, 456.0, 700.0));
+            assert_eq!((pill.y, pill.w, pill.h), (0.0, 456.0, 700.0));
             assert!((pill.cx() - w / 2.0).abs() <= 1.0, "the panel stays over the island: {pill:?} on {w}");
         }
     }
