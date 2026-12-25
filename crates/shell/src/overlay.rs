@@ -508,9 +508,10 @@ impl Overlay {
             let y = if st.cfg.bar.edge == Edge::Bottom { self.m.h - 2 } else { 0 };
             v.push((0, y, self.m.w, y + 2, 0));
         }
-        let resting: Vec<Rect> = self.bar.iter().filter(|b| self.side.shows(b.0) && matches!(b.1.what, What::Island(_))).map(|b| b.1.rect).collect();
-        for r in resting {
-            let r = px(self.to_the_edge(st, r), k);
+        let resting: Vec<(Island, Rect)> = self.bar.iter().filter(|b| self.side.shows(b.0) && matches!(b.1.what, What::Island(_))).map(|b| (b.0, b.1.rect)).collect();
+        for (i, r) in resting {
+            // The floating island keeps to itself: the screen below it belongs to the windows.
+            let r = if st.cfg.bar.island && i == Island::Pill { px(r, k) } else { px(self.to_the_edge(st, r), k) };
             v.push((r.x as i32, r.y as i32, r.right() as i32, r.bottom() as i32, 0));
         }
         for s in self.bar.iter().filter(|b| self.side.shows(b.0)).map(|b| &b.1).chain([&self.pop, &self.sheet, &self.menu].into_iter().flatten()) {

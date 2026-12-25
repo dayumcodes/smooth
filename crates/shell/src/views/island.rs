@@ -1,14 +1,18 @@
 //! The island: the pill at the top of the screen, and the panel it opens. The numbers are
-//! PixelPerch's own, so that the two look alike: a closed pill of 200×34 and an open one of 560×260.
+//! PixelPerch's own, so that the two look alike: a closed pill of 148×30 and an open one of 560×260.
 use crate::state::*;
 use crate::ui::*;
 use smooth_core::date::{minutes, Date};
-use smooth_core::i18n::{month, tr, weekday, weekday_short};
+use smooth_core::i18n::{month, month_short, tr, weekday, weekday_short};
 use smooth_core::rect;
 
-/// The pill at rest, and the panel it opens.
-pub const PILL: (f32, f32) = (200.0, 34.0);
+/// The pill at rest, and the panel it opens: PixelPerch's idle clock and its open island.
+pub const PILL: (f32, f32) = (148.0, 30.0);
 pub const PANEL: (f32, f32) = (560.0, 260.0);
+/// The clock's text, the room at each end and the gap between the time and the day.
+const IDLE_TEXT: f32 = 12.5;
+const IDLE_PAD: f32 = 8.0;
+const IDLE_GAP: f32 = 8.0;
 
 const PAD: f32 = 22.0;
 /// The row of tabs at the top of the panel.
@@ -21,17 +25,18 @@ pub fn size(_st: &State, _ctx: Ctx) -> (f32, f32) {
     PANEL
 }
 
-/// The pill at rest: the time, then the date, side by side and always there.
+/// The pill at rest: the time, then the day, side by side and always there, the way PixelPerch's
+/// closed clock writes them ("16:52  Fri 25 Dec").
 pub fn rest(ui: &mut Ui) {
     let a = ui.p.area();
     let c = ui.c;
     let day = Date::of(ui.st.now);
     let time = ui.st.clock(minutes(ui.st.now));
-    let date = format!("{} {} {}", weekday_short(day.weekday()), day.d, month(day.m));
-    let (tw, dw) = (ui.p.measure(&time, 15.0, 600), ui.p.measure(&date, 13.0, 400));
-    let x = a.x + ((a.w - (tw + 10.0 + dw)) / 2.0).round().max(0.0);
-    ui.text(&time, rect(x, a.y, tw + 2.0, a.h), 15.0, 600, c.text);
-    ui.text(&date, rect(x + tw + 10.0, a.y, dw + 2.0, a.h), 13.0, 400, c.dim);
+    let date = format!("{} {} {}", weekday_short(day.weekday()), day.d, month_short(day.m));
+    let (tw, dw) = (ui.p.measure(&time, IDLE_TEXT, 600), ui.p.measure(&date, IDLE_TEXT, 400));
+    let x = a.x + ((a.w - (tw + IDLE_GAP + dw)) / 2.0).round().max(IDLE_PAD);
+    ui.text(&time, rect(x, a.y, tw + 2.0, a.h), IDLE_TEXT, 600, c.text);
+    ui.text(&date, rect(x + tw + IDLE_GAP, a.y, dw + 2.0, a.h), IDLE_TEXT, 400, c.dim);
 }
 
 /// The week of the year, counted the way the calendar does: the Monday of this week is in it.
