@@ -85,6 +85,12 @@ pub fn shoulder_piece(s: f32, first: bool) -> Vec<Vector2> {
     shoulder_points(s, first)
 }
 
+fn path(factory: &ID2D1Factory1, pts: &[Vector2]) -> Result<CompositionPath> {
+    let geo = polygon(&factory.cast()?, pts)?;
+    let source: IGeometrySource2D = GeometrySource { geo, pts: pts.to_vec() }.into();
+    CompositionPath::Create(&source)
+}
+
 /// The shoulder width, PixelPerch's SHOULDER_DIP: 12.
 pub const SHOULDER: f32 = 12.0;
 
