@@ -162,6 +162,8 @@ pub struct Bar {
     pub edge: Edge,
     /// The pill on its own at the top of the screen, while the bar keeps the rest.
     pub island: bool,
+    /// Where the island sits along the top edge: 0 at the left, 0.5 in the middle, 1 at the right.
+    pub island_x: f32,
     pub order: Vec<Island>,
     pub all_screens: bool,
     pub hide: Hide,
@@ -288,6 +290,7 @@ impl Default for Bar {
         Self {
             edge: Edge::Bottom,
             island: false,
+            island_x: 0.5,
             order: vec![Disk, Memory, Cpu, Status, Pill, Apps, Ai],
             all_screens: true,
             hide: Hide::Never,

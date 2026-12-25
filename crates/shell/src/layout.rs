@@ -75,7 +75,9 @@ fn tap_island(mut out: Vec<(Island, Rect)>, st: &State, sh: &Shared, ctx: &Ctx, 
         Some((Island::Pill, s)) => s,
         _ => bar::size(st, sh, *ctx, Island::Pill),
     };
-    let x = ((ctx.w - w) / 2.0).round().clamp(MARGIN, (ctx.w - w - MARGIN).max(MARGIN));
+    // Along the top edge only, where it was last left.
+    let centre = ctx.w * st.cfg.bar.island_x.clamp(0.0, 1.0);
+    let x = (centre - w / 2.0).round().clamp(MARGIN, (ctx.w - w - MARGIN).max(MARGIN));
     // It hangs from the screen's edge, the way a notch does.
     out.push((Island::Pill, rect(x, 0.0, w, h)));
     out

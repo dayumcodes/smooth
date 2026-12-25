@@ -39,6 +39,8 @@ pub enum Grab {
     /// An app being moved along the bar.
     App(String, isize),
     Island(Island),
+    /// The island at the top edge, dragged along it.
+    IslandX,
     /// A window hanging on the pointer by its picture.
     Window,
 }
@@ -128,6 +130,12 @@ impl App {
                         self.grab = Grab::App(key, h);
                         self.drag_app(n, x);
                     }
+                    // The island at the top moves along the edge and nowhere else.
+                    (Slot::Bar(Island::Pill), None) if far > ISLAND_DRAG && self.st.cfg.bar.island && self.shown.panel.is_none() => {
+                        self.hide_tip();
+                        self.grab = Grab::IslandX;
+                        self.drag_island_x(x);
+                    }
                     (Slot::Bar(i), None) if far > ISLAND_DRAG && *i != Island::Pill && self.shown.panel.is_none() => {
                         let i = *i;
                         let place = *place;
@@ -166,6 +174,7 @@ impl App {
                 let i = *i;
                 self.drag_island(n, i, x);
             }
+            Grab::IslandX => self.drag_island_x(x),
             Grab::Window => {}
         }
     }
@@ -461,6 +470,7 @@ impl App {
                 self.shown.held = None;
                 self.dirty |= topic::VIEW;
             }
+            Grab::IslandX => self.keep_island_x(),
             Grab::Window => self.drop_window(),
             _ => {}
         }
@@ -486,6 +496,7 @@ impl App {
                 self.shown.held = None;
                 self.dirty |= topic::VIEW;
             }
+            Grab::IslandX => self.keep_island_x(),
             Grab::Window => {
                 self.shown.cargo = None;
                 self.dirty |= topic::VIEW;
@@ -529,6 +540,7 @@ impl App {
                 }
             }
             Slide::Tint => self.set(|c| c.look.tint = 0.3 + 0.65 * v),
+            Slide::IslandX => self.set(|c| c.bar.island_x = v),
         }
     }
     fn slide_end(&mut self, s: &Slide) {
@@ -566,6 +578,20 @@ impl App {
         if pins != self.st.pins() {
             self.set(|c| c.bar.pins = Some(pins));
         }
+    }
+    /// Move the island along the top edge: the pointer's place across the screen, kept off the ends.
+    fn drag_island_x(&mut self, x: f32) {
+        let w = self.screens.first().map(|s| s.ctx.w).unwrap_or(1920.0);
+        let f = (x / w).clamp(0.0, 1.0);
+        if (f - self.st.cfg.bar.island_x).abs() > 0.0005 {
+            self.st.cfg.bar.island_x = f;
+            self.dirty |= topic::VIEW;
+        }
+    }
+    /// Keep where the island was left along the top edge.
+    fn keep_island_x(&mut self) {
+        let f = self.st.cfg.bar.island_x;
+        self.set(|c| c.bar.island_x = f);
     }
     fn drag_island(&mut self, n: usize, i: Island, x: f32) {
         self.shown.held = Some((i, x));
