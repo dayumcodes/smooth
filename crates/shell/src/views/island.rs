@@ -210,10 +210,10 @@ fn music(ui: &mut Ui) {
     }
     let controls = rect(side.x, side.y + 52.0, side.w, 30.0);
     let b = 30.0;
-    ui.icon_button(rect(controls.x, controls.y, b, b), g::LEFT, tr("Previous"), Act::Media(os::media::Cmd::Prev));
+    ui.icon_button(rect(controls.x, controls.y, b, b), g::LEFT, tr("Previous"), Act::Media(smooth_platform::media::Cmd::Prev));
     let playing = track.as_ref().is_some_and(|t| t.playing);
-    ui.icon_button(rect(controls.x + b + 8.0, controls.y, b, b), if playing { g::PAUSE } else { g::PLAY }, tr("Play or pause"), Act::Media(os::media::Cmd::Toggle));
-    ui.icon_button(rect(controls.x + (b + 8.0) * 2.0, controls.y, b, b), g::RIGHT, tr("Next"), Act::Media(os::media::Cmd::Next));
+    ui.icon_button(rect(controls.x + b + 8.0, controls.y, b, b), if playing { g::PAUSE } else { g::PLAY }, tr("Play or pause"), Act::Media(smooth_platform::media::Cmd::Toggle));
+    ui.icon_button(rect(controls.x + (b + 8.0) * 2.0, controls.y, b, b), g::RIGHT, tr("Next"), Act::Media(smooth_platform::media::Cmd::Next));
     // The two ways in.
     let pills = rect(r.x, r.bottom() - 40.0, r.w, 32.0);
     for (i, name) in ["YouTube Music", "YouTube"].iter().enumerate() {
@@ -405,7 +405,7 @@ fn pictures(ui: &mut Ui) {
         for i in 0..n {
             let cell = rect(grid.x + i as f32 * (w + 8.0), grid.y, w, grid.h.min(110.0));
             ui.p.fill(cell, 10.0, c.faint);
-            ui.spot(cell, &walls[i], 10.0, Act::Open(What::Widget(Island::Wallpaper)));
+            ui.spot(cell, &walls[i], 10.0, Act::Open(What::Widget(smooth_core::config::Island::Wallpaper)));
         }
     }
 }
@@ -459,7 +459,7 @@ fn clock(ui: &mut Ui) {
     for (i, (name, secs)) in apps.iter().take(3).enumerate() {
         let row = rect(r.x, r.y + 104.0 + i as f32 * 24.0, r.w, 22.0);
         ui.text(name, rect(row.x, row.y, row.w * 0.6, row.h), 11.5, 500, c.text);
-        ui.right(&format!("{}m", secs / 60), rect(row.x + row.w * 0.6, row.y, row.w * 0.4 - 4.0, row.h), 11.5, 400, c.dim);
+        ui.right(&format!("{}m", *secs / 60), rect(row.x + row.w * 0.6, row.y, row.w * 0.4 - 4.0, row.h), 11.5, 400, c.dim);
     }
 }
 
