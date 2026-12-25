@@ -20,9 +20,6 @@ const IDLE_GAP: f32 = 8.0;
 const PAD: f32 = 22.0;
 /// The row of tabs at the top of the panel.
 const TAB_H: f32 = 22.0;
-/// Which of them is open: the calendar, for now the only one.
-const CALENDAR: usize = 3;
-const GLYPHS: [char; 15] = [g::HEADPHONES, g::SEARCH, g::PERSON, g::CALENDAR, g::TODO, g::EDIT, g::APPS, g::BRUSH, g::DELETE, g::PICTURE, g::SPEED, g::CLOCK, g::COPY, g::BELL, g::SETTINGS];
 
 pub fn size(_st: &State, _ctx: Ctx) -> (f32, f32) {
     PANEL
@@ -402,10 +399,10 @@ fn pictures(ui: &mut Ui) {
         ui.empty(grid, g::PICTURE, tr("No pictures yet"), tr("Add some in the settings"));
     } else {
         let w = (grid.w - 8.0 * (n as f32 - 1.0)) / n as f32;
-        for i in 0..n {
+        for (i, wall) in walls.iter().take(n).enumerate() {
             let cell = rect(grid.x + i as f32 * (w + 8.0), grid.y, w, grid.h.min(110.0));
             ui.p.fill(cell, 10.0, c.faint);
-            ui.spot(cell, &walls[i], 10.0, Act::Open(What::Widget(smooth_core::config::Island::Wallpaper)));
+            ui.spot(cell, wall, 10.0, Act::Open(What::Widget(smooth_core::config::Island::Wallpaper)));
         }
     }
 }

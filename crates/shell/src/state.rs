@@ -69,25 +69,6 @@ pub enum IslandTab {
     Alerts,
     Quick,
 }
-impl IslandTab {
-    pub const ALL: [IslandTab; 15] = [
-        IslandTab::Music,
-        IslandTab::Search,
-        IslandTab::Ai,
-        IslandTab::Calendar,
-        IslandTab::Tasks,
-        IslandTab::Notes,
-        IslandTab::Shelf,
-        IslandTab::Tools,
-        IslandTab::Bin,
-        IslandTab::Pictures,
-        IslandTab::Chart,
-        IslandTab::Clock,
-        IslandTab::Clipboard,
-        IslandTab::Alerts,
-        IslandTab::Quick,
-    ];
-}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Quick {
