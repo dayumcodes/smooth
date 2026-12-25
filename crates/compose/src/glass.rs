@@ -109,8 +109,6 @@ pub struct Glass {
     fade_until: Cell<Option<Instant>>,
     /// Blurs what other glass of the same window shows underneath.
     frost: RefCell<Option<SpriteVisual>>,
-    /// The two pieces where a notch meets the screen's edge.
-    shoulders: crate::shoulder::Shoulders,
     /// Plain glass, as PixelPerch's island is: one flat tint, no rim, no shadow.
     plain: Cell<bool>,
 }
@@ -176,7 +174,6 @@ impl Glass {
         kids.InsertAtTop(&rim)?;
         kids.InsertAtTop(&above)?;
         root.SetIsVisible(false)?;
-        let shoulders = crate::shoulder::Shoulders::new(&gfx.compositor, &gfx.factory, &root)?;
         Ok(Glass {
             gfx: gfx.clone(),
             root,
@@ -194,7 +191,6 @@ impl Glass {
             lifted: Cell::new(0.0),
             fade_until: Cell::new(None),
             frost: RefCell::new(None),
-            shoulders,
             plain: Cell::new(false),
         })
     }
@@ -268,9 +264,6 @@ impl Glass {
         rim.ColorStops()?.Append(&c.CreateColorGradientStopWithOffsetAndColor(1.0, ui_color(p.rim.alpha(p.rim.a * 0.3)))?)?;
         self.rim.Shapes()?.GetAt(0)?.cast::<CompositionSpriteShape>()?.SetStrokeBrush(&rim)?;
 
-        // The shoulders are the same glass as the body, in the two corners it leaves free.
-        self.shoulders.brushes(&self.backdrop.Brush()?, &tint)?;
-
         // Plain glass has no rim and no shadow at all, as PixelPerch's island has none.
         self.rim.SetIsVisible(!self.plain.get())?;
         if self.plain.get() {
@@ -317,8 +310,7 @@ impl Glass {
     /// bottom ones round. `sh` and `lift` of 0 make it a floating glass again.
     pub fn hang(&self, sh: f32, lift: f32) -> Result<()> {
         self.props.InsertScalar(SH, sh)?;
-        self.props.InsertScalar(LIFT, lift)?;
-        self.shoulders.set_size(sh, |e| self.expr(&HSTRING::from(e)))
+        self.props.InsertScalar(LIFT, lift)
     }
 
     /// Change the resting point without moving anything.

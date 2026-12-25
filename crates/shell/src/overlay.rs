@@ -604,8 +604,9 @@ impl Overlay {
             s.glass.style(&self.style, &st.pal)?;
         }
         let lift = views::radius(&s.what, s.rect.h).min(s.rect.h / 2.0);
-        let sh = if s.rect.h < 12.0 { 0.0 } else { views::island::SHOULDER };
-        s.glass.hang(sh, lift)
+        // No shoulder pieces: each of them would be its own blur behind the tint, and at twelve pixels
+        // wide that reads as a band of another colour at the island's ends. One body, one colour.
+        s.glass.hang(0.0, lift)
     }
 
     pub fn island(&self, i: Island) -> Option<Rect> {

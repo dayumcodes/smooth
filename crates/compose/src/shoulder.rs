@@ -24,7 +24,6 @@
 //! concave edge, filled with the same backdrop and tint as the glass. They sit in its outer `s`
 //! pixels (the body is inset by `s`) and follow it while it moves.
 
-use std::cell::Cell;
 use std::f32::consts::FRAC_PI_2;
 
 use windows::core::{implement, Interface, Ref, Result};
@@ -32,7 +31,7 @@ use windows::Graphics::{IGeometrySource2D, IGeometrySource2D_Impl};
 use windows::Win32::Graphics::Direct2D::Common::{D2D1_FIGURE_BEGIN_FILLED, D2D1_FIGURE_END_CLOSED};
 use windows::Win32::Graphics::Direct2D::{ID2D1Factory, ID2D1Factory1, ID2D1Geometry};
 use windows::Win32::System::WinRT::Graphics::Direct2D::{IGeometrySource2DInterop, IGeometrySource2DInterop_Impl};
-use windows::UI::Composition::{CompositionBrush, CompositionPath, Compositor, ContainerVisual, SpriteVisual};
+use windows::UI::Composition::{CompositionPath, CompositionPathGeometry, Compositor};
 use windows_numerics::Vector2;
 
 /// Hands a closed polygon to the compositor as a D2D geometry (a `CompositionPath` needs one).
@@ -86,79 +85,18 @@ pub fn shoulder_piece(s: f32, first: bool) -> Vec<Vector2> {
     shoulder_points(s, first)
 }
 
-struct Piece {
-    root: ContainerVisual,
-    backdrop: SpriteVisual,
-    tint: SpriteVisual,
+/// The shoulder width, PixelPerch's SHOULDER_DIP: 12.
+pub const SHOULDER: f32 = 12.0;
+
+/// A shoulder piece `s` px square as a path geometry the compositor can clip with.
+pub fn piece(c: &Compositor, factory: &ID2D1Factory1, s: f32, first: bool) -> Result<CompositionPathGeometry> {
+    c.CreatePathGeometryWithPath(&path(factory, &shoulder_piece(s, first))?)
 }
 
-/// The two pieces at the ends of a notch.
-pub struct Shoulders {
-    c: Compositor,
-    factory: ID2D1Factory1,
-    pieces: [Piece; 2],
-    size: Cell<f32>,
-}
-
-impl Shoulders {
-    pub fn new(c: &Compositor, factory: &ID2D1Factory1, parent: &ContainerVisual) -> Result<Shoulders> {
-        let piece = || -> Result<Piece> {
-            let root = c.CreateContainerVisual()?;
-            root.SetIsVisible(false)?;
-            let (backdrop, tint) = (c.CreateSpriteVisual()?, c.CreateSpriteVisual()?);
-            for v in [&backdrop, &tint] {
-                v.SetRelativeSizeAdjustment(Vector2 { X: 1.0, Y: 1.0 })?;
-                root.Children()?.InsertAtTop(v)?;
-            }
-            parent.Children()?.InsertAtBottom(&root)?;
-            Ok(Piece { root, backdrop, tint })
-        };
-        Ok(Shoulders { c: c.clone(), factory: factory.clone(), pieces: [piece()?, piece()?], size: Cell::new(0.0) })
-    }
-
-    /// The same backdrop and tint the body of the glass has.
-    pub fn brushes(&self, backdrop: &CompositionBrush, tint: &CompositionBrush) -> Result<()> {
-        for p in &self.pieces {
-            p.backdrop.SetBrush(backdrop)?;
-            p.tint.SetBrush(tint)?;
-        }
-        Ok(())
-    }
-
-    /// Shows shoulders `s` px wide (0 hides them). They follow the glass's own place and size through
-    /// the expression `at`, which is given the glass's properties as `g`.
-    pub fn set_size(&self, s: f32, at: impl Fn(&str) -> Result<windows::UI::Composition::ExpressionAnimation>) -> Result<()> {
-        if s <= 0.0 {
-            for p in &self.pieces {
-                p.root.SetIsVisible(false)?;
-            }
-            self.size.set(0.0);
-            return Ok(());
-        }
-        if (s - self.size.get()).abs() > 0.01 {
-            for (i, p) in self.pieces.iter().enumerate() {
-                let first = i == 0;
-                p.root.SetSize(Vector2 { X: s, Y: s })?;
-                let geo = self.c.CreatePathGeometryWithPath(&path(&self.factory, &shoulder_piece(s, first))?)?;
-                p.root.SetClip(&self.c.CreateGeometricClipWithGeometry(&geo)?)?;
-                // At the glass's own corners: the left piece at its left, the right at its right.
-                let ax = if first { 0.0 } else { 1.0 };
-                let a = at(&format!("Vector3(g.px - g.w * g.ax + {ax} * (g.w - {s}), g.py - g.h * g.ay, 0)"))?;
-                p.root.StartAnimation(&windows::core::HSTRING::from("Offset"), &a)?;
-            }
-            self.size.set(s);
-        }
-        for p in &self.pieces {
-            p.root.SetIsVisible(true)?;
-        }
-        Ok(())
-    }
-}
-
-fn path(factory: &ID2D1Factory1, pts: &[Vector2]) -> Result<CompositionPath> {
-    let geo = polygon(&factory.cast()?, pts)?;
-    let source: IGeometrySource2D = GeometrySource { geo, pts: pts.to_vec() }.into();
-    CompositionPath::Create(&source)
+/// Where a piece sits on the island: its left edge at the island's left (`first`) or right end.
+pub fn piece_offset(first: bool, s: f32) -> String {
+    let ax = if first { 0.0 } else { 1.0 };
+    format!("Vector2(g.px - g.w * g.ax + {ax} * (g.w - {s}), g.py - g.h * g.ay)")
 }
 
 #[cfg(test)]
