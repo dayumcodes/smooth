@@ -76,7 +76,7 @@ fn tap_island(mut out: Vec<(Island, Rect)>, st: &State, sh: &Shared, ctx: &Ctx, 
         _ => bar::size(st, sh, *ctx, Island::Pill),
     };
     let x = ((ctx.w - w) / 2.0).round().clamp(MARGIN, (ctx.w - w - MARGIN).max(MARGIN));
-    // It hangs from the screen's edge, as PixelPerch's notch does.
+    // It hangs from the screen's edge, the way a notch does.
     out.push((Island::Pill, rect(x, 0.0, w, h)));
     out
 }

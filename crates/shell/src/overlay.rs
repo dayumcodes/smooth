@@ -284,8 +284,8 @@ impl Overlay {
         let (panel, menu, tip) = (mine(&shown.panel), mine(&shown.menu), mine(&shown.tip));
         let grown = panel.as_ref().and_then(|p| Some((grows_from(&p.what)?, views::size(st, &sh, self.ctx, &p.what))));
         let mut places = layout::islands(st, &sh, &mut self.ctx, grown);
-        // PixelPerch's dodge: a window under the island takes it down to a thin line at the edge,
-        // and the pointer at that line brings it back.
+        // The dodge: a window under the island takes it down to a thin line at the edge, and the
+        // pointer at that line brings it back.
         if st.cfg.bar.island && grown.is_none() && self.under_a_window(st) {
             if let Some(p) = places.iter_mut().find(|p| p.0 == Island::Pill) {
                 let x = ((self.ctx.w - views::island::SLIM.0) / 2.0).round();
@@ -323,7 +323,7 @@ impl Overlay {
                         None if r.w <= s.rect.w && r.h <= s.rect.h => motion.retreat(),
                         _ => motion.panel(),
                     };
-                    // The island moves with PixelPerch's own spring: damping 0.82, a 45 ms period.
+                    // The island moves on its own spring: damping 0.82, a 45 ms period.
                     let spring = match spring {
                         Some(_) if is_island(*i, &s.what) => Some(smooth_motion::Spring::new(139.6, 0.82)),
                         other => other,
@@ -592,9 +592,8 @@ impl Overlay {
         let f = self.surface(s)?;
         Some((f.page.spot(p)?, f.page.place(p)?.offset(f.rect.x, f.rect.y)))
     }
-    /// The island is PixelPerch's: plain glass, hanging from the screen's edge as a notch with
-    /// shoulders at its ends, its body lifted past the edge so only the corners away from the edge
-    /// round off. The thin line has no shoulders, as PixelPerch's has none.
+    /// The island: plain glass, hung from the screen's edge as a notch, its body lifted past the
+    /// edge so only the corners away from the edge round off.
     fn island_glass(&self, st: &State, i: Island, s: &Surface) -> Result<()> {
         if !st.cfg.bar.island || !is_island(i, &s.what) {
             return Ok(());

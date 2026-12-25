@@ -1,15 +1,15 @@
-//! The island: the pill at the top of the screen, and the panel it opens. The numbers are
-//! PixelPerch's own, so that the two look alike: a closed pill of 148×30 and an open one of 560×260.
+//! The island: the pill at the top of the screen, and the panel it opens. A closed pill of 172×30
+//! hung from the screen's edge, and an open one of 560×260.
 use crate::state::*;
 use crate::ui::*;
 use smooth_core::date::{minutes, Date};
 use smooth_core::i18n::{month, month_short, tr, weekday, weekday_short};
 use smooth_core::rect;
 
-/// The pill at rest, and the panel it opens: PixelPerch's idle clock and its open island.
+/// The pill at rest, and the panel it opens.
 pub const PILL: (f32, f32) = (172.0, 30.0);
 pub const PANEL: (f32, f32) = (560.0, 260.0);
-/// The thin line the island rests as while a window is under it, PixelPerch's slim island.
+/// The thin line the island rests as while a window is under it.
 pub const SLIM: (f32, f32) = (120.0, 6.0);
 /// The clock's text, the room at each end and the gap between the time and the day.
 const IDLE_TEXT: f32 = 12.5;
@@ -27,8 +27,7 @@ pub fn size(_st: &State, _ctx: Ctx) -> (f32, f32) {
     PANEL
 }
 
-/// The pill at rest: the time, then the day, side by side and always there, the way PixelPerch's
-/// closed clock writes them ("16:52  Fri 25 Dec").
+/// The pill at rest: the time, then the day, side by side and always there ("16:52  Fri 25 Dec").
 pub fn rest(ui: &mut Ui) {
     let a = ui.p.area();
     let c = ui.c;

@@ -16,7 +16,7 @@ use windows::Graphics::Effects::IGraphicsEffectSource;
 use windows::UI::Composition::*;
 use windows_numerics::{Vector2, Vector3};
 
-/// The island's own tint, PixelPerch's Theme::default(): #1C1C1E at half opacity, flat.
+/// The island's own tint: #1C1C1E at half opacity, flat.
 const PLAIN_TINT: Color = Color { r: 0.1098, g: 0.1098, b: 0.1176, a: 0.502 };
 
 pub fn ui_color(c: Color) -> windows::UI::Color {
@@ -109,7 +109,7 @@ pub struct Glass {
     fade_until: Cell<Option<Instant>>,
     /// Blurs what other glass of the same window shows underneath.
     frost: RefCell<Option<SpriteVisual>>,
-    /// Plain glass, as PixelPerch's island is: one flat tint, no rim, no shadow.
+    /// Plain glass: one flat tint, no rim, no shadow.
     plain: Cell<bool>,
 }
 
@@ -247,7 +247,7 @@ impl Glass {
             self.backdrop.StartAnimation(h!("Offset"), &expr(h!("Vector3(g.px - g.w * g.ax, g.py - g.h * g.ay, 0)"))?)?;
             self.backdrop.StartAnimation(h!("Size"), &expr(h!("Vector2(g.w, g.h)"))?)?;
         }
-        // Plain glass wears one flat colour, PixelPerch's island tint, instead of the gradient.
+        // Plain glass wears one flat colour instead of the gradient.
         let tint = c.CreateLinearGradientBrush()?;
         tint.SetStartPoint(Vector2 { X: 0.0, Y: 0.0 })?;
         tint.SetEndPoint(Vector2 { X: 0.0, Y: 1.0 })?;
@@ -264,7 +264,7 @@ impl Glass {
         rim.ColorStops()?.Append(&c.CreateColorGradientStopWithOffsetAndColor(1.0, ui_color(p.rim.alpha(p.rim.a * 0.3)))?)?;
         self.rim.Shapes()?.GetAt(0)?.cast::<CompositionSpriteShape>()?.SetStrokeBrush(&rim)?;
 
-        // Plain glass has no rim and no shadow at all, as PixelPerch's island has none.
+        // Plain glass has no rim and no shadow at all.
         self.rim.SetIsVisible(!self.plain.get())?;
         if self.plain.get() {
             self.shadow.SetBrush(None::<&CompositionBrush>)?;
@@ -296,7 +296,7 @@ impl Glass {
         [s.rect.x + s.rect.w * ax, s.rect.y + s.rect.h * ay, s.rect.w, s.rect.h, s.radius]
     }
 
-    /// Plain glass, as PixelPerch's island is: one flat tint, no rim, no shadow.
+    /// Plain glass: one flat tint, no rim, no shadow.
     pub fn plain(&self) -> bool {
         self.plain.get()
     }
