@@ -5,7 +5,19 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+env:
+  RUSTFLAGS: -Dwarnings
 jobs:
+  check:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: island
+      - run: rustup update stable --no-self-update && rustup default stable && rustup component add rustfmt clippy
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --all-targets --locked --keep-going
+      - run: cargo test --workspace --locked
   build:
     runs-on: windows-latest
     steps:
