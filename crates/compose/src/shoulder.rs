@@ -50,7 +50,7 @@ impl IGeometrySource2DInterop_Impl for GeometrySource_Impl {
     }
     fn TryGetGeometryUsingFactory(&self, factory: Ref<'_, ID2D1Factory>) -> Result<ID2D1Geometry> {
         let f = factory.ok()?;
-        polygon(&f, &self.pts)
+        polygon(f, &self.pts)
     }
 }
 
