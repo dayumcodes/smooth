@@ -12,6 +12,8 @@ pub const PILL: (f32, f32) = (172.0, 30.0);
 pub const PANEL: (f32, f32) = (560.0, 260.0);
 /// The thin line the island rests as while a window is under it.
 pub const SLIM: (f32, f32) = (120.0, 6.0);
+/// Which build is on screen, so a screenshot can say.
+pub const BUILD: &str = "island 2026-12-25 20:40";
 /// The clock's text, the room at each end and the gap between the time and the day.
 const IDLE_TEXT: f32 = 12.5;
 const IDLE_PAD: f32 = 8.0;
@@ -91,6 +93,11 @@ fn tab_name(t: IslandTab) -> &'static str {
 pub fn draw(ui: &mut Ui) {
     let a = ui.p.area();
     let c = ui.c;
+    // The strip above the tabs moves the island along the edge.
+    let grip = ui.spot(rect(a.x, a.y, a.w, 12.0), tr("Move the island"), 0.0, Act::None);
+    grip.drag = Some("island".to_string());
+    // A short grip line, so the strip reads as something to hold.
+    ui.p.fill(rect(a.cx() - 14.0, a.y + 4.0, 28.0, 2.5), 1.0, c.dim);
     let row = rect(a.x + PAD, a.y + 14.0, a.w - PAD * 2.0, TAB_H);
     let step = row.w / TABS.len() as f32;
     for (i, (gl, tab)) in TABS.iter().enumerate() {

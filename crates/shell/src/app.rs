@@ -1808,6 +1808,11 @@ impl App {
         let mut ok = true;
         if u.config {
             ok &= st.cfg.save(&file("config.toml")).is_ok();
+            use std::io::Write;
+            if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(file("island.log")) {
+                let t = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis()).unwrap_or(0);
+                let _ = writeln!(f, "{t} config write island_x={:.4} ok={ok}", st.cfg.bar.island_x);
+            }
         }
         if u.todos {
             ok &= store::save(&file("todos.json"), &st.todos).is_ok();

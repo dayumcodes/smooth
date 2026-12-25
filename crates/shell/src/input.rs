@@ -131,6 +131,12 @@ impl App {
                         self.drag_app(n, x);
                     }
                     // The island at the top moves along the edge and nowhere else.
+                    (Slot::Bar(Island::Pill), Some(d)) if far > ISLAND_DRAG && d == "island" && self.st.cfg.bar.island => {
+                        self.hide_tip();
+                        self.grab = Grab::IslandX;
+                        self.trace("drag start (handle)");
+                        self.drag_island_x(x);
+                    }
                     (Slot::Bar(Island::Pill), None) if far > ISLAND_DRAG && self.st.cfg.bar.island => {
                         self.hide_tip();
                         // A panel that opened under the pointer does not stop the island from moving.
@@ -138,6 +144,7 @@ impl App {
                             self.close(false);
                         }
                         self.grab = Grab::IslandX;
+                        self.trace("drag start (pill)");
                         self.drag_island_x(x);
                     }
                     (Slot::Bar(i), None) if far > ISLAND_DRAG && *i != Island::Pill && self.shown.panel.is_none() => {
@@ -591,16 +598,30 @@ impl App {
         let f = (x / w).clamp(half, 1.0 - half);
         self.shown.held = Some((Island::Pill, x));
         if (f - self.st.cfg.bar.island_x).abs() > 0.0005 {
+            let was = (self.st.cfg.bar.island_x * 1000.0).round();
             self.st.cfg.bar.island_x = f;
             self.dirty |= topic::VIEW;
+            if was != (f * 1000.0).round() {
+                self.trace(&format!("drag move to {f:.4}"));
+            }
             // Written while it moves, so the place is kept even if the release goes astray.
             self.unsaved.config = true;
             self.after(Tick::Save, 900);
         }
     }
+    /// A line about the island in its log, so a screenshot can settle where the place is lost.
+    fn trace(&self, what: &str) {
+        use std::io::Write;
+        let path = crate::app::file("island.log");
+        if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(path) {
+            let t = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis()).unwrap_or(0);
+            let _ = writeln!(f, "{t} {what} (stored {:.4})", self.st.cfg.bar.island_x);
+        }
+    }
     /// Keep where the island was left along the top edge. The live config already holds the new
     /// place, so `set` would see nothing to do and write nothing: say it is unsaved here instead.
     fn keep_island_x(&mut self) {
+        self.trace(&format!("drag release at {:.4}", self.st.cfg.bar.island_x));
         self.shown.held = None;
         self.dirty |= topic::VIEW;
         self.unsaved.config = true;

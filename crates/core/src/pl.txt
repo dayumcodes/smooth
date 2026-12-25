@@ -537,3 +537,4 @@ Along the top = Wzdłuż górnej krawędzi
 Drag it along the edge, or set it here = Przeciągnij je wzdłuż krawędzi lub ustaw tutaj
 Put it back in the middle = Przywróć je na środek
 Back to the middle = Na środek
+Move the island = Przesuń wyspę

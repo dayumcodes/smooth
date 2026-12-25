@@ -226,6 +226,7 @@ fn rows(l: &mut List, p: Page) {
                     l.ui.slider(r, cfg.bar.island_x, None, tr("Along the top"), Slide::IslandX);
                 }
                 l.button(tr("Island"), tr("Put it back in the middle"), tr("Back to the middle"), Act::Set(Rc::new(|c| c.bar.island_x = 0.5)));
+                l.note(&format!("Stored x: {:.4}  |  {}", cfg.bar.island_x, crate::views::island::BUILD));
             }
             l.pick(tr("Place on the screen"), "", picks!(cfg.bar.edge, bar.edge; tr("Bottom") => Edge::Bottom, tr("Top") => Edge::Top));
             l.toggle(tr("On every screen"), "", cfg.bar.all_screens, |c| c.bar.all_screens ^= true);
