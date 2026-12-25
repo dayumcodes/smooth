@@ -47,7 +47,7 @@ pub fn draw(ui: &mut Ui) {
     let st = ui.st;
     let day = Date::of(st.now);
     // The tabs across the top.
-    let mut row = rect(a.x + PAD, a.y + 14.0, a.w - PAD * 2.0, TABS);
+    let row = rect(a.x + PAD, a.y + 14.0, a.w - PAD * 2.0, TABS);
     let step = row.w / GLYPHS.len() as f32;
     for (i, gl) in GLYPHS.iter().enumerate() {
         let cell = rect(row.x + (step * i as f32).round(), row.y, step, TABS);
