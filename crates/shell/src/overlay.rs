@@ -356,7 +356,7 @@ impl Overlay {
                         s.glass.pop_in(px(*r, self.scale).center_point(), motion.popover())?;
                     }
                     self.carriers.push((*i, c));
-                    hang(st, *i, &s)?;
+                    self.island_glass(st, *i, &s)?;
                     self.bar.push((*i, s));
                 }
             }
