@@ -106,6 +106,8 @@ pub struct Glass {
     fade_until: Cell<Option<Instant>>,
     /// Blurs what other glass of the same window shows underneath.
     frost: RefCell<Option<SpriteVisual>>,
+    /// The two pieces where a notch meets the screen's edge.
+    shoulders: crate::shoulder::Shoulders,
 }
 
 const NAMES: [&HSTRING; 5] = [h!("px"), h!("py"), h!("w"), h!("h"), h!("r")];
@@ -186,6 +188,7 @@ impl Glass {
             lifted: Cell::new(0.0),
             fade_until: Cell::new(None),
             frost: RefCell::new(None),
+            shoulders: crate::shoulder::Shoulders::new(&gfx.compositor, &gfx.factory, &root)?,
         })
     }
 
@@ -255,6 +258,9 @@ impl Glass {
         rim.ColorStops()?.Append(&c.CreateColorGradientStopWithOffsetAndColor(1.0, ui_color(p.rim.alpha(p.rim.a * 0.3)))?)?;
         self.rim.Shapes()?.GetAt(0)?.cast::<CompositionSpriteShape>()?.SetStrokeBrush(&rim)?;
 
+        // The shoulders are the same glass as the body, in the two corners it leaves free.
+        self.shoulders.brushes(&self.backdrop.Brush()?, &tint.cast::<CompositionBrush>()?)?;
+
         self.shadow.SetBrush(&s.shadow)?;
         let r = s.shadow_reach;
         self.shadow.StartAnimation(h!("Offset"), &expr(&HSTRING::from(format!("Vector3(g.px - g.w * g.ax - {r}, g.py - g.h * g.ay - {r} + {}, 0)", (r * 0.18).round())))?)?;
@@ -286,7 +292,8 @@ impl Glass {
     /// bottom ones round. `sh` and `lift` of 0 make it a floating glass again.
     pub fn hang(&self, sh: f32, lift: f32) -> Result<()> {
         self.props.InsertScalar(SH, sh)?;
-        self.props.InsertScalar(LIFT, lift)
+        self.props.InsertScalar(LIFT, lift)?;
+        self.shoulders.set_size(sh, |e| self.expr(&HSTRING::from(e)))
     }
 
     /// Change the resting point without moving anything.
