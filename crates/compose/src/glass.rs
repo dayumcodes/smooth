@@ -16,6 +16,9 @@ use windows::Graphics::Effects::IGraphicsEffectSource;
 use windows::UI::Composition::*;
 use windows_numerics::{Vector2, Vector3};
 
+/// The island's own tint, PixelPerch's Theme::default(): #1C1C1E at half opacity, flat.
+const PLAIN_TINT: Color = Color { r: 0.1098, g: 0.1098, b: 0.1176, a: 0.502 };
+
 pub fn ui_color(c: Color) -> windows::UI::Color {
     let q = |v: f32| (v.clamp(0.0, 1.0) * 255.0).round() as u8;
     windows::UI::Color { A: q(c.a), R: q(c.r), G: q(c.g), B: q(c.b) }
@@ -108,6 +111,8 @@ pub struct Glass {
     frost: RefCell<Option<SpriteVisual>>,
     /// The two pieces where a notch meets the screen's edge.
     shoulders: crate::shoulder::Shoulders,
+    /// Plain glass, as PixelPerch's island is: one flat tint, no rim, no shadow.
+    plain: Cell<bool>,
 }
 
 const NAMES: [&HSTRING; 5] = [h!("px"), h!("py"), h!("w"), h!("h"), h!("r")];
@@ -190,6 +195,7 @@ impl Glass {
             fade_until: Cell::new(None),
             frost: RefCell::new(None),
             shoulders,
+            plain: Cell::new(false),
         })
     }
 
@@ -245,11 +251,14 @@ impl Glass {
             self.backdrop.StartAnimation(h!("Offset"), &expr(h!("Vector3(g.px - g.w * g.ax, g.py - g.h * g.ay, 0)"))?)?;
             self.backdrop.StartAnimation(h!("Size"), &expr(h!("Vector2(g.w, g.h)"))?)?;
         }
+        // Plain glass wears one flat colour, PixelPerch's island tint, instead of the gradient.
         let tint = c.CreateLinearGradientBrush()?;
         tint.SetStartPoint(Vector2 { X: 0.0, Y: 0.0 })?;
         tint.SetEndPoint(Vector2 { X: 0.0, Y: 1.0 })?;
         tint.ColorStops()?.Append(&c.CreateColorGradientStopWithOffsetAndColor(0.0, ui_color(p.tint.0))?)?;
         tint.ColorStops()?.Append(&c.CreateColorGradientStopWithOffsetAndColor(1.0, ui_color(p.tint.1))?)?;
+        let flat = c.CreateColorBrushWithColor(ui_color(PLAIN_TINT))?;
+        let tint: CompositionBrush = if self.plain.get() { flat.cast()? } else { tint.cast()? };
         self.tint.SetBrush(&tint)?;
 
         let rim = c.CreateLinearGradientBrush()?;
@@ -260,9 +269,15 @@ impl Glass {
         self.rim.Shapes()?.GetAt(0)?.cast::<CompositionSpriteShape>()?.SetStrokeBrush(&rim)?;
 
         // The shoulders are the same glass as the body, in the two corners it leaves free.
-        self.shoulders.brushes(&self.backdrop.Brush()?, &tint.cast::<CompositionBrush>()?)?;
+        self.shoulders.brushes(&self.backdrop.Brush()?, &tint)?;
 
-        self.shadow.SetBrush(&s.shadow)?;
+        // Plain glass has no rim and no shadow at all, as PixelPerch's island has none.
+        self.rim.SetIsVisible(!self.plain.get())?;
+        if self.plain.get() {
+            self.shadow.SetBrush(None::<&CompositionBrush>)?;
+        } else {
+            self.shadow.SetBrush(&s.shadow)?;
+        }
         let r = s.shadow_reach;
         self.shadow.StartAnimation(h!("Offset"), &expr(&HSTRING::from(format!("Vector3(g.px - g.w * g.ax - {r}, g.py - g.h * g.ay - {r} + {}, 0)", (r * 0.18).round())))?)?;
         self.shadow.StartAnimation(h!("Size"), &expr(&HSTRING::from(format!("Vector2(g.w + {}, g.h + {})", r * 2.0, r * 2.0)))?)
@@ -286,6 +301,15 @@ impl Glass {
     fn numbers(&self, s: Shape) -> [f32; 5] {
         let (ax, ay) = self.anchor.get();
         [s.rect.x + s.rect.w * ax, s.rect.y + s.rect.h * ay, s.rect.w, s.rect.h, s.radius]
+    }
+
+    /// Plain glass, as PixelPerch's island is: one flat tint, no rim, no shadow.
+    pub fn plain(&self) -> bool {
+        self.plain.get()
+    }
+    pub fn set_plain(&self) -> Result<()> {
+        self.plain.set(true);
+        Ok(())
     }
 
     /// Hang the glass from the screen's top edge as a notch: `sh` of shoulder at each end, and the
