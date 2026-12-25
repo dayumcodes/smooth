@@ -28,12 +28,12 @@ use std::cell::Cell;
 use std::f32::consts::FRAC_PI_2;
 
 use windows::core::{implement, Interface, Ref, Result};
-use windows::Foundation::Numerics::Vector2;
 use windows::Graphics::{IGeometrySource2D, IGeometrySource2D_Impl};
 use windows::Win32::Graphics::Direct2D::Common::{D2D1_FIGURE_BEGIN_FILLED, D2D1_FIGURE_END_CLOSED};
 use windows::Win32::Graphics::Direct2D::{ID2D1Factory, ID2D1Factory1, ID2D1Geometry};
 use windows::Win32::System::WinRT::Graphics::Direct2D::{IGeometrySource2DInterop, IGeometrySource2DInterop_Impl};
 use windows::UI::Composition::{CompositionBrush, CompositionPath, Compositor, ContainerVisual, SpriteVisual};
+use windows_numerics::Vector2;
 
 /// Hands a closed polygon to the compositor as a D2D geometry (a `CompositionPath` needs one).
 #[implement(IGeometrySource2D, IGeometrySource2DInterop)]

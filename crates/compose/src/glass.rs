@@ -171,6 +171,7 @@ impl Glass {
         kids.InsertAtTop(&rim)?;
         kids.InsertAtTop(&above)?;
         root.SetIsVisible(false)?;
+        let shoulders = crate::shoulder::Shoulders::new(&gfx.compositor, &gfx.factory, &root)?;
         Ok(Glass {
             gfx: gfx.clone(),
             root,
@@ -188,7 +189,7 @@ impl Glass {
             lifted: Cell::new(0.0),
             fade_until: Cell::new(None),
             frost: RefCell::new(None),
-            shoulders: crate::shoulder::Shoulders::new(&gfx.compositor, &gfx.factory, &root)?,
+            shoulders,
         })
     }
 
