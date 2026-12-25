@@ -13,7 +13,7 @@ pub const PANEL: (f32, f32) = (560.0, 260.0);
 /// The thin line the island rests as while a window is under it.
 pub const SLIM: (f32, f32) = (120.0, 6.0);
 /// Which build is on screen, so a screenshot can say.
-pub const BUILD: &str = "island 2026-12-25 20:40";
+pub const BUILD: &str = "island 2026-12-25 23:20";
 /// The clock's text, the room at each end and the gap between the time and the day.
 const IDLE_TEXT: f32 = 12.5;
 const IDLE_PAD: f32 = 8.0;

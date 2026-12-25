@@ -288,11 +288,13 @@ impl Overlay {
         // pointer at that line brings it back.
         if st.cfg.bar.island && grown.is_none() && self.under_a_window(st) {
             if let Some(p) = places.iter_mut().find(|p| p.0 == Island::Pill) {
-                let x = ((self.ctx.w - views::island::SLIM.0) / 2.0).round();
+                // The thin line keeps the place it was left in: only its height gives way.
+                let x = (self.ctx.w * st.cfg.bar.island_x.clamp(0.0, 1.0) - views::island::SLIM.0 / 2.0).round().clamp(0.0, (self.ctx.w - views::island::SLIM.0).max(0.0));
                 p.1 = rect(x, 0.0, views::island::SLIM.0, views::island::SLIM.1);
             }
         }
-        if self.alone {
+        // The bar leaving does not move the island: where it was put is where it stays.
+        if self.alone && !st.cfg.bar.island {
             if let Some(p) = places.iter_mut().find(|p| p.0 == Island::Pill) {
                 p.1.x = ((self.ctx.w - p.1.w) / 2.0).round();
             }
@@ -544,7 +546,7 @@ impl Overlay {
         let k = self.scale;
         let top = (self.m.y + ((views::island::PILL.1 + 16.0) * k).round() as i32).min(self.m.y + self.m.h);
         let strip = (self.m.x, self.m.y, self.m.x + self.m.w, top);
-        st.wins.iter().any(|w| !w.minimized && w.monitor == self.m.id && smooth_platform::wins::reaches(w.hwnd, self.m.id, strip))
+        st.wins.iter().any(|w| !w.minimized && w.monitor == self.m.id && smooth_platform::wins::maximized(w.hwnd) && smooth_platform::wins::reaches(w.hwnd, self.m.id, strip))
     }
 
     /// The part between the middle of an island and the edge of the screen. It belongs to the island
