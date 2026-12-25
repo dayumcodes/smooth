@@ -25,6 +25,8 @@ use std::time::{Duration, Instant};
 pub enum What {
     Island(Island),
     Home,
+    /// The island's own panel, opened by the pill that floats at the top of the screen.
+    IslandPanel,
     Start,
     Code,
     /// What was copied, to choose from.

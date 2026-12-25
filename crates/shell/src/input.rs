@@ -315,8 +315,8 @@ impl App {
         // The island opens when it is pointed at, as a notch does; a click keeps it open. Only what is at
         // rest opens this way: a volume change or a toast is on its way out and is not asking for anything.
         let resting = matches!(self.st.pill(), Pill::Idle | Pill::Media | Pill::Timer | Pill::Next(_));
-        if self.st.cfg.bar.island && resting && slot == Slot::Bar(Island::Pill) && matches!(&s.act, Act::Toggle(What::Home)) && self.shown.panel.is_none() {
-            return self.open_soft(What::Home, mon, r);
+        if self.st.cfg.bar.island && resting && slot == Slot::Bar(Island::Pill) && matches!(&s.act, Act::Toggle(What::IslandPanel)) && self.shown.panel.is_none() {
+            return self.open_soft(What::IslandPanel, mon, r);
         }
         if matches!(s.act, Act::Open(What::Shot)) && self.shown.panel.is_none() {
             return self.open_soft(What::Shot, mon, r);
