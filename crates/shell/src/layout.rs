@@ -119,7 +119,7 @@ mod tests {
             st.cfg.bar.island = true;
             let v = islands(&st, &sh, &mut ctx, None);
             let pill = v.iter().find(|i| i.0 == Island::Pill).expect("the island is there").1;
-            assert_eq!((pill.y, pill.h), (MARGIN, bar::PILL_H), "it floats at the top of the screen");
+            assert_eq!((pill.y, pill.h), (MARGIN, crate::views::island::PILL.1), "it floats at the top of the screen");
             assert!((pill.cx() - w / 2.0).abs() <= 1.0, "{pill:?} on {w}");
             // The bar keeps its own islands, on its own line at the bottom.
             assert!(v.iter().any(|i| i.0 == Island::Status) && v.iter().any(|i| i.0 == Island::Apps));

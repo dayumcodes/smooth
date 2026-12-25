@@ -74,7 +74,7 @@ pub fn draw(ui: &mut Ui) {
     ui.text(&format!("{} {}", month(day.m), day.y), head, 14.0, 600, c.text);
     ui.icon_button(rect(head.right() - 40.0, head.y - 3.0, 20.0, 20.0), g::LEFT, tr("Previous month"), Act::None);
     ui.icon_button(rect(head.right() - 18.0, head.y - 3.0, 20.0, 20.0), g::RIGHT, tr("Next month"), Act::None);
-    let names = [tr("Sun"), tr("Mon"), tr("Tue"), tr("Wed"), tr("Thu"), tr("Fri"), tr("Sat")];
+    let names: [&str; 7] = [weekday_short(6), weekday_short(0), weekday_short(1), weekday_short(2), weekday_short(3), weekday_short(4), weekday_short(5)];
     let days = rect(cal.x, head.bottom() + 8.0, cal.w, cal.bottom() - head.bottom() - 8.0);
     let cols = days.columns(7, 0.0);
     for (i, name) in names.iter().enumerate() {
