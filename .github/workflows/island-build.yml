@@ -1,0 +1,22 @@
+name: island build
+on:
+  push:
+    branches: [island-build]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: island
+      - run: rustup update stable --no-self-update && rustup default stable
+      - run: cargo build --release --locked -p smooth-shell
+      - run: target\release\smooth.exe --version
+      - uses: actions/upload-artifact@v4
+        with:
+          name: smooth-island
+          path: target/release/smooth.exe
+          if-no-files-found: error
