@@ -9,6 +9,8 @@ use smooth_core::rect;
 /// The pill at rest, and the panel it opens: PixelPerch's idle clock and its open island.
 pub const PILL: (f32, f32) = (148.0, 30.0);
 pub const PANEL: (f32, f32) = (560.0, 260.0);
+/// The thin line the island rests as while a window is under it, PixelPerch's slim island.
+pub const SLIM: (f32, f32) = (120.0, 6.0);
 /// The clock's text, the room at each end and the gap between the time and the day.
 const IDLE_TEXT: f32 = 12.5;
 const IDLE_PAD: f32 = 8.0;
@@ -30,6 +32,10 @@ pub fn size(_st: &State, _ctx: Ctx) -> (f32, f32) {
 pub fn rest(ui: &mut Ui) {
     let a = ui.p.area();
     let c = ui.c;
+    // The thin line says nothing; it is only the island, keeping its place.
+    if a.h < 12.0 {
+        return;
+    }
     let day = Date::of(ui.st.now);
     let time = ui.st.clock(minutes(ui.st.now));
     let date = format!("{} {} {}", weekday_short(day.weekday()), day.d, month_short(day.m));

@@ -284,6 +284,14 @@ impl Overlay {
         let (panel, menu, tip) = (mine(&shown.panel), mine(&shown.menu), mine(&shown.tip));
         let grown = panel.as_ref().and_then(|p| Some((grows_from(&p.what)?, views::size(st, &sh, self.ctx, &p.what))));
         let mut places = layout::islands(st, &sh, &mut self.ctx, grown);
+        // PixelPerch's dodge: a window under the island takes it down to a thin line at the edge,
+        // and the pointer at that line brings it back.
+        if st.cfg.bar.island && grown.is_none() && self.under_a_window(st) {
+            if let Some(p) = places.iter_mut().find(|p| p.0 == Island::Pill) {
+                let x = ((self.ctx.w - views::island::SLIM.0) / 2.0).round();
+                p.1 = rect(x, 0.0, views::island::SLIM.0, views::island::SLIM.1);
+            }
+        }
         if self.alone {
             if let Some(p) = places.iter_mut().find(|p| p.0 == Island::Pill) {
                 p.1.x = ((self.ctx.w - p.1.w) / 2.0).round();
@@ -522,6 +530,14 @@ impl Overlay {
             win::region(self.input, &v);
             self.region = v;
         }
+    }
+
+    /// Whether a window lies under the island here: it takes the screen's top edge for itself.
+    fn under_a_window(&self, st: &State) -> bool {
+        let k = self.scale;
+        let top = (self.m.y + ((views::island::PILL.1 + 16.0) * k).round() as i32).min(self.m.y + self.m.h);
+        let strip = (self.m.x, self.m.y, self.m.x + self.m.w, top);
+        st.wins.iter().any(|w| !w.minimized && w.monitor == self.m.id && smooth_platform::wins::reaches(w.hwnd, self.m.id, strip))
     }
 
     /// The part between the middle of an island and the edge of the screen. It belongs to the island
