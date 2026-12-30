@@ -228,6 +228,11 @@ fn island_seat(st: &State, sh: &Shared, ctx: Ctx, grown: Option<(Island, (f32, f
     };
     let centre = ctx.w * st.cfg.bar.island_x.clamp(0.0, 1.0);
     let x = (centre - w / 2.0).round().clamp(MARGIN, (ctx.w - w - MARGIN).max(MARGIN));
+    // The open panel hangs under the pill, clear of the screen's edge, and no taller than the screen leaves.
+    if h > bar::PILL_H {
+        let y = bar::PILL_H + GAP;
+        return rect(x, y, w, h.min((ctx.h - y - MARGIN).max(bar::PILL_H)));
+    }
     rect(x, 0.0, w, h)
 }
 
