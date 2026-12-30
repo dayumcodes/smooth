@@ -1201,10 +1201,9 @@ impl Overlay {
             s.glass.set_plain()?;
             s.glass.style(&self.style, &st.pal)?;
         }
-        let lift = views::radius(st, &s.what, (s.rect.w, s.rect.h)).min(s.rect.h / 2.0);
-        // No shoulder pieces: each of them would be its own blur behind the tint, and at twelve pixels
-        // wide that reads as a band of another colour at the island's ends. One body, one colour.
-        s.glass.hang(0.0, lift)
+        // A plain rounded shape, all four corners on the screen: the island is not a notch cut by the
+        // edge, and nothing of it is lifted past the edge where the text would be clipped.
+        s.glass.hang(0.0, 0.0)
     }
     /// Whether a window fills this screen: the island then steps aside, as a notch would.
     fn under_a_window(&self, st: &State) -> bool {

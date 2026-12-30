@@ -1,7 +1,7 @@
 //! Where the islands of one screen go.
 use crate::state::{Pill, State, What};
 use crate::ui::Ctx;
-use crate::views::{self, bar};
+use crate::views::bar;
 use smooth_compose::painter::Shared;
 use smooth_core::config::{AtRest, Bar, Corner, Edge, Island, Zone};
 use smooth_core::layout::{fit_apps, grow, make_room, rows, Item, Placed, Seat};
@@ -232,11 +232,7 @@ fn island_seat(st: &State, sh: &Shared, ctx: Ctx, grown: Option<(Island, (f32, f
     let pill_x = (at - rest.0 / 2.0).round().clamp(MARGIN, (ctx.w - rest.0 - MARGIN).max(MARGIN));
     let centre = pill_x + rest.0 / 2.0;
     let x = (centre - w / 2.0).round().clamp(MARGIN, (ctx.w - w - MARGIN).max(MARGIN));
-    // Hung from the top edge with no gap: the glass is lifted past that edge by its own corners, so
-    // the height it is given is the body it shows plus that lift, and nothing of it is cut off.
-    let what = if h > rest.1 { What::IslandPanel } else { What::Island(Island::Pill) };
-    let lift = views::radius(st, &what, (w, h)).min(h / 2.0);
-    rect(x, 0.0, w, h + lift)
+    rect(x, 0.0, w, h)
 }
 
 /// A panel of size `s` that floats next to `from`, away from the edge.
