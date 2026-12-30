@@ -65,7 +65,8 @@ pub fn grows_from(st: &State, w: &What) -> Option<Island> {
 }
 /// Whether a panel that could grow out of an island opens beside the bar instead. Start can do so on its own.
 pub fn floats(st: &State, w: &What) -> bool {
-    panel_owner(w).is_some() && (st.cfg.bar.floats() || *w == What::Start && st.cfg.search.start_at != StartAt::Pill)
+    // The island is its own place at the top of the screen: what it opens is the island, not a panel beside the bar.
+    *w != What::IslandPanel && panel_owner(w).is_some() && (st.cfg.bar.floats() || *w == What::Start && st.cfg.search.start_at != StartAt::Pill)
 }
 
 /// The island that normally expands, even when the panel is set to float.
@@ -685,13 +686,17 @@ impl Overlay {
                         painted
                     };
                     note(update());
+                    // The island is plain glass, hung from the screen's edge as a notch.
+                    note(self.island_glass(st, *i, &s));
                     self.bar.push((*i, s));
                 }
                 None => {
                     // Over the edge, as when it comes alone, once the others have begun to make room.
                     let slides = *i == Island::Pill && what == What::Island(*i);
+                    // The island grows out of its top edge, wherever the bar itself sits.
+                    let anchor = if st.cfg.bar.island && *i == Island::Pill { (0.5, 0.0) } else { grow };
                     let make = || -> Result<(Surface, Carrier)> {
-                        let s = Surface::new(&cx, &self.style, size, &what, *r, grow)?;
+                        let s = Surface::new(&cx, &self.style, size, &what, *r, anchor)?;
                         let c = Carrier::new(&self.gfx, &s.glass)?;
                         self.bars.Children()?.InsertAtTop(&c.visual)?;
                         Ok((s, c))
@@ -711,6 +716,7 @@ impl Overlay {
                     match make() {
                         Ok((s, c)) => {
                             note(enter(&s, &c));
+                            note(self.island_glass(st, *i, &s));
                             self.carriers.push((*i, c));
                             self.bar.push((*i, s));
                         }
