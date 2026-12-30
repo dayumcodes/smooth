@@ -1044,7 +1044,9 @@ impl Overlay {
             let r = self.band_place(st, 0.0);
             v.push((r.x as i32, r.y as i32, r.right() as i32, r.bottom() as i32, 0));
         }
-        let resting: Vec<Rect> = self.bar.iter().filter(|b| self.side.shows(b.0) && matches!(b.1.what, What::Island(_))).map(|b| self.to_the_edge(st, b.0, b.1.rect)).collect();
+        // The island keeps to its own place at the top: nothing between it and an edge of the screen is its to take.
+        let reach = |b: &(Island, Surface)| if st.cfg.bar.island && b.0 == Island::Pill { b.1.rect } else { self.to_the_edge(st, b.0, b.1.rect) };
+        let resting: Vec<Rect> = self.bar.iter().filter(|b| self.side.shows(b.0) && matches!(b.1.what, What::Island(_))).map(reach).collect();
         for r in resting {
             let r = px(r, k);
             v.push((r.x as i32, r.y as i32, r.right() as i32, r.bottom() as i32, 0));
@@ -1062,14 +1064,6 @@ impl Overlay {
             win::region(self.input, (bounds.0, bounds.1), &v);
             self.region = v;
         }
-    }
-
-    /// Whether a window lies under the island here: it takes the screen's top edge for itself.
-    fn under_a_window(&self, st: &State) -> bool {
-        let k = self.scale;
-        let top = (self.m.y + ((views::island::PILL.1 + 16.0) * k).round() as i32).min(self.m.y + self.m.h);
-        let strip = (self.m.x, self.m.y, self.m.x + self.m.w, top);
-        st.wins.iter().any(|w| !w.minimized && w.monitor == self.m.id && smooth_platform::wins::maximized(w.hwnd) && smooth_platform::wins::reaches(w.hwnd, self.m.id, strip))
     }
 
     /// The part between the middle of an island and the edge of the screen. It belongs to the island
