@@ -1,7 +1,7 @@
 //! Where the islands of one screen go.
 use crate::state::{Pill, State, What};
 use crate::ui::Ctx;
-use crate::views::bar;
+use crate::views::{self, bar};
 use smooth_compose::painter::Shared;
 use smooth_core::config::{AtRest, Bar, Corner, Edge, Island, Zone};
 use smooth_core::layout::{fit_apps, grow, make_room, rows, Item, Placed, Seat};
@@ -222,18 +222,21 @@ pub fn popover(st: &State, ctx: Ctx, from: Rect, size: (f32, f32)) -> Rect {
 
 /// Where the island hangs: from the top edge of the screen, at the place it was left, as large as what it shows.
 fn island_seat(st: &State, sh: &Shared, ctx: Ctx, grown: Option<(Island, (f32, f32))>) -> Rect {
+    let rest = bar::size(st, sh, ctx, Island::Pill);
     let (w, h) = match grown {
-        Some((Island::Pill, s)) => s,
-        _ => bar::size(st, sh, ctx, Island::Pill),
+        Some((Island::Pill, s)) => (s.0, s.1.min((ctx.h - MARGIN).max(rest.1))),
+        _ => rest,
     };
-    let centre = ctx.w * st.cfg.bar.island_x.clamp(0.0, 1.0);
+    // The panel is centred on the pill, not on the bar it is not part of.
+    let at = ctx.w * st.cfg.bar.island_x.clamp(0.0, 1.0);
+    let pill_x = (at - rest.0 / 2.0).round().clamp(MARGIN, (ctx.w - rest.0 - MARGIN).max(MARGIN));
+    let centre = pill_x + rest.0 / 2.0;
     let x = (centre - w / 2.0).round().clamp(MARGIN, (ctx.w - w - MARGIN).max(MARGIN));
-    // The open panel hangs under the pill, clear of the screen's edge, and no taller than the screen leaves.
-    if h > bar::PILL_H {
-        let y = bar::PILL_H + GAP;
-        return rect(x, y, w, h.min((ctx.h - y - MARGIN).max(bar::PILL_H)));
-    }
-    rect(x, 0.0, w, h)
+    // Hung from the top edge with no gap: the glass is lifted past that edge by its own corners, so
+    // the height it is given is the body it shows plus that lift, and nothing of it is cut off.
+    let what = if h > rest.1 { What::IslandPanel } else { What::Island(Island::Pill) };
+    let lift = views::radius(st, &what, (w, h)).min(h / 2.0);
+    rect(x, 0.0, w, h + lift)
 }
 
 /// A panel of size `s` that floats next to `from`, away from the edge.

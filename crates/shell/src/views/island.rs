@@ -40,8 +40,10 @@ pub fn rest(ui: &mut Ui) {
     let date = format!("{} {} {}", weekday_short(day.weekday()), day.d, month_short(day.m));
     let (tw, dw) = (ui.p.measure(&time, IDLE_TEXT, 600), ui.p.measure(&date, IDLE_TEXT, 400));
     let x = a.x + ((a.w - (tw + IDLE_GAP + dw)) / 2.0).round().max(IDLE_PAD);
-    ui.text(&time, rect(x, a.y, tw + 2.0, a.h), IDLE_TEXT, 600, c.text);
-    ui.text(&date, rect(x + tw + IDLE_GAP, a.y, dw + 2.0, a.h), IDLE_TEXT, 400, c.dim);
+    // The glass is lifted past the screen's edge by its corners; the text sits in the pill itself.
+    let deep = a.h.min(PILL.1);
+    ui.text(&time, rect(x, a.y, tw + 2.0, deep), IDLE_TEXT, 600, c.text);
+    ui.text(&date, rect(x + tw + IDLE_GAP, a.y, dw + 2.0, deep), IDLE_TEXT, 400, c.dim);
 }
 
 /// The week of the year, counted the way the calendar does: the Monday of this week is in it.

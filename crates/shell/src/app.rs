@@ -2563,7 +2563,8 @@ impl App {
             // A screenshot preview can float above the pill while the other islands stay hidden.
             let shot = panel.is_some() && self.panel() == Some(&What::Shot);
             // Nor does the pill, while it is pointed at.
-            let pointed = s.side == Side::Pill && matches!(self.hover, Some((w, Slot::Bar(Island::Pill), _)) if w == s.input);
+            // Pointing at the island opens its panel; it must not call the bar out as well.
+            let pointed = !self.st.cfg.bar.island && s.side == Side::Pill && matches!(self.hover, Some((w, Slot::Bar(Island::Pill), _)) if w == s.input);
             let mut side = Side::of(Scene {
                 away,
                 revealed: self.revealed == Some(id),
