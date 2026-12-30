@@ -586,7 +586,13 @@ impl Overlay {
         let card = self.card(st).map(|c| Panel { what: What::Note, monitor: self.m.id, from: layout::corner(st, self.ctx, c, views::size(st, &sh, self.ctx, &What::Note)) });
         // On a screen where its island is left out, a panel floats.
         let owner = |w: &What| grows_from(st, w).filter(|o| st.islands_on(self.m.id).any(|i| i == *o));
-        let grown = panel.as_ref().and_then(|p| Some((owner(&p.what)?, views::size(st, &sh, self.ctx, &p.what))));
+        let grown = panel.as_ref().and_then(|p| {
+            // The island's own panel is always the island, wherever the bar itself is.
+            if st.cfg.bar.island && p.what == What::IslandPanel {
+                return Some((Island::Pill, views::size(st, &sh, self.ctx, &p.what)));
+            }
+            Some((owner(&p.what)?, views::size(st, &sh, self.ctx, &p.what)))
+        });
         let edge = self.edge;
         let mut places = arrange(st, &sh, &mut self.ctx, panel.as_ref(), grown);
         // Adding a pin changes the width of the whole bar. Keep the switches under the pointer.

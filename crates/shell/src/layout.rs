@@ -38,6 +38,8 @@ pub fn mirrored(st: &State) -> bool {
 pub fn islands(st: &State, sh: &Shared, ctx: &mut Ctx, grown: Option<(Island, (f32, f32))>) -> Vec<(Island, Rect)> {
     let bar = &st.cfg.bar;
     let (edge, margin) = (bar.edge, bar.distance);
+    // Beside an upright bar nothing in the row grows, but the island at the top still opens to its full size.
+    let island_grown = grown;
     let (width, grown) = (edge.turn((ctx.w, ctx.h)).0, grown.filter(|_| !edge.upright()));
     let order: Vec<_> = st.islands_on(ctx.monitor).collect();
     let at = |i: Island| order.iter().position(|o| *o == i).unwrap_or(0);
@@ -114,7 +116,7 @@ pub fn islands(st: &State, sh: &Shared, ctx: &mut Ctx, grown: Option<(Island, (f
     // The island: the pill alone at the top of the screen, wherever the bar itself is. Nothing else moves.
     if st.cfg.bar.island {
         out.retain(|p| p.0 != Island::Pill);
-        out.push((Island::Pill, island_seat(st, sh, *ctx, grown)));
+        out.push((Island::Pill, island_seat(st, sh, *ctx, island_grown)));
     }
     out
 }

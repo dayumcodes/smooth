@@ -16,8 +16,9 @@ use windows::Graphics::Effects::IGraphicsEffectSource;
 use windows::UI::Composition::*;
 use windows_numerics::{Vector2, Vector3};
 
-/// The island's own tint: #1C1C1E at half opacity, flat.
+/// The island's own tint: #1C1C1E at half opacity, flat, or a light one where the words are dark.
 const PLAIN_TINT: Color = Color { r: 0.1098, g: 0.1098, b: 0.1176, a: 0.502 };
+const PLAIN_TINT_LIGHT: Color = Color { r: 0.9608, g: 0.9608, b: 0.9725, a: 0.878 };
 
 pub fn ui_color(c: Color) -> windows::UI::Color {
     let q = |v: f32| (v.clamp(0.0, 1.0) * 255.0).round() as u8;
@@ -273,7 +274,7 @@ impl Glass {
         tint.SetEndPoint(Vector2 { X: 0.0, Y: 1.0 })?;
         tint.ColorStops()?.Append(&c.CreateColorGradientStopWithOffsetAndColor(0.0, ui_color(p.tint.0))?)?;
         tint.ColorStops()?.Append(&c.CreateColorGradientStopWithOffsetAndColor(1.0, ui_color(p.tint.1))?)?;
-        let flat = c.CreateColorBrushWithColor(ui_color(PLAIN_TINT))?;
+        let flat = c.CreateColorBrushWithColor(ui_color(if p.dark { PLAIN_TINT } else { PLAIN_TINT_LIGHT }))?;
         let tint: CompositionBrush = if self.plain.get() { flat.cast()? } else { tint.cast()? };
         self.tint.SetBrush(&tint)?;
 
