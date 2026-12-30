@@ -71,7 +71,7 @@ pub fn floats(st: &State, w: &What) -> bool {
 /// The island that normally expands, even when the panel is set to float.
 pub fn panel_owner(w: &What) -> Option<Island> {
     match w {
-        What::Home | What::Player | What::Start | What::Code | What::Clips | What::Shot | What::Update => Some(Island::Pill),
+        What::Home | What::IslandPanel | What::Start | What::Code | What::Clips | What::Shot | What::Update => Some(Island::Pill),
         What::Quick(_) => Some(Island::Status),
         _ => layout::widget_owner(w),
     }
@@ -594,7 +594,17 @@ impl Overlay {
                 layout::hold(st, self.ctx, &mut places, Island::Status, x);
             }
         }
-        if self.alone {
+        // The dodge: a window that fills the screen takes the island down to a thin line at the edge,
+        // and the pointer at that line brings it back.
+        if st.cfg.bar.island && grown.is_none() && self.under_a_window(st) {
+            if let Some(p) = places.iter_mut().find(|p| p.0 == Island::Pill) {
+                // The thin line keeps the place it was left in: only its height gives way.
+                let x = (self.ctx.w * st.cfg.bar.island_x.clamp(0.0, 1.0) - views::island::SLIM.0 / 2.0).round().clamp(0.0, (self.ctx.w - views::island::SLIM.0).max(0.0));
+                p.1 = rect(x, 0.0, views::island::SLIM.0, views::island::SLIM.1);
+            }
+        }
+        // The bar leaving does not move the island: where it was put is where it stays.
+        if self.alone && !st.cfg.bar.island {
             if let Some(p) = places.iter_mut().find(|p| p.0 == Island::Pill) {
                 p.1 = edge.slide(p.1, layout::alone(st, self.ctx, edge.turn((p.1.w, p.1.h)).0));
             }
@@ -652,6 +662,11 @@ impl Overlay {
                         _ if held || unseen => None,
                         None if r.w <= s.rect.w && r.h <= s.rect.h => motion.retreat(),
                         _ => motion.panel(),
+                    };
+                    // The island moves on its own spring: damping 0.82, a 45 ms period.
+                    let spring = match spring {
+                        Some(_) if is_island(*i, &s.what) => Some(smooth_motion::Spring::new(139.6, 0.82)),
+                        other => other,
                     };
                     let mut update = || -> Result<()> {
                         // It is raised in any case: when painting is tried again, it counts as open already.
@@ -1043,6 +1058,14 @@ impl Overlay {
         }
     }
 
+    /// Whether a window lies under the island here: it takes the screen's top edge for itself.
+    fn under_a_window(&self, st: &State) -> bool {
+        let k = self.scale;
+        let top = (self.m.y + ((views::island::PILL.1 + 16.0) * k).round() as i32).min(self.m.y + self.m.h);
+        let strip = (self.m.x, self.m.y, self.m.x + self.m.w, top);
+        st.wins.iter().any(|w| !w.minimized && w.monitor == self.m.id && smooth_platform::wins::maximized(w.hwnd) && smooth_platform::wins::reaches(w.hwnd, self.m.id, strip))
+    }
+
     /// The part between the middle of an island and the edge of the screen. It belongs to the island
     /// too: the edge is easy to hit, and the pointer is there when it has called the bar. The first and the last one
     /// have all of their corner.
@@ -1162,6 +1185,26 @@ impl Overlay {
         let f = self.surface(s)?;
         f.page.edge(x - f.rect.x, y - f.rect.y)
     }
+    /// The island: plain glass, hung from the screen's edge as a notch, its body lifted past the
+    /// edge so only the corners away from the edge round off.
+    fn island_glass(&self, st: &State, i: Island, s: &Surface) -> Result<()> {
+        if !st.cfg.bar.island || !is_island(i, &s.what) {
+            return Ok(());
+        }
+        if !s.glass.plain() {
+            s.glass.set_plain()?;
+            s.glass.style(&self.style, &st.pal)?;
+        }
+        let lift = views::radius(st, &s.what, (s.rect.w, s.rect.h)).min(s.rect.h / 2.0);
+        // No shoulder pieces: each of them would be its own blur behind the tint, and at twelve pixels
+        // wide that reads as a band of another colour at the island's ends. One body, one colour.
+        s.glass.hang(0.0, lift)
+    }
+    /// Whether a window fills this screen: the island then steps aside, as a notch would.
+    fn under_a_window(&self, st: &State) -> bool {
+        st.wins.iter().any(|w| w.monitor == self.m.id && smooth_platform::wins::fills(w.hwnd, self.m.id))
+    }
+
     pub fn island(&self, i: Island) -> Option<Rect> {
         self.bar.iter().find(|b| b.0 == i).map(|b| b.1.rect)
     }
@@ -1552,6 +1595,11 @@ fn plan_thumbs(list: &[(isize, Rect)], shown: bool, pending_at: Option<Instant>,
 fn pixels(r: Rect, scale: f32, (x, y): (i32, i32)) -> Option<[i16; 4]> {
     let at = |from: i32, v: f32| i16::try_from(from + (v * scale).round() as i32).ok();
     Some([at(x, r.x)?, at(y, r.y)?, at(x, r.right())?, at(y, r.bottom())?])
+}
+
+/// Whether this surface is the island itself, the pill or the panel it opens.
+fn is_island(i: Island, w: &What) -> bool {
+    i == Island::Pill && matches!(w, What::Island(_) | What::IslandPanel)
 }
 
 #[cfg(test)]

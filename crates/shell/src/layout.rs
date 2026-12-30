@@ -53,7 +53,10 @@ pub fn islands(st: &State, sh: &Shared, ctx: &mut Ctx, grown: Option<(Island, (f
     if (st.pill_away(ctx.monitor) && grown.is_none_or(|g| g.0 != Island::Pill)) || tells_beside(st, ctx.monitor) {
         items.retain(|i| i.kind != Island::Pill);
     }
-    // The apps take what the others leave.
+    // With the island on, the pill leaves the row and floats at the top of the screen on its own.
+    if st.cfg.bar.island {
+        items.retain(|i| i.kind != Island::Pill);
+    } // The apps take what the others leave.
     let always = if bar.recycle_bin { 2.0 } else { 1.0 } * bar::SLOT;
     let owner = grown.map(|(i, _)| i);
     let (n, titles) = (st.tasks_on(ctx.monitor).len(), bar::titles(st, *ctx).1);
@@ -107,6 +110,11 @@ pub fn islands(st: &State, sh: &Shared, ctx: &mut Ctx, grown: Option<(Island, (f
     if mirrored(st) {
         // Up to here all counts from where the bar begins, which is the right end.
         out.iter_mut().for_each(|p| p.1 = p.1.mirror(ctx.w));
+    }
+    // The island: the pill alone at the top of the screen, wherever the bar itself is. Nothing else moves.
+    if st.cfg.bar.island {
+        out.retain(|p| p.0 != Island::Pill);
+        out.push((Island::Pill, island_seat(st, sh, *ctx, grown)));
     }
     out
 }
@@ -208,6 +216,17 @@ pub fn popover(st: &State, ctx: Ctx, from: Rect, size: (f32, f32)) -> Rect {
     let deep = deep.min((height - inset - MARGIN).max(1.0));
     let at = (edge.turn(from.center_point()).0 - len / 2.0).clamp(MARGIN, (width - len - MARGIN).max(MARGIN));
     edge.place((ctx.w, ctx.h), Seat { at, len, off: inset, deep })
+}
+
+/// Where the island hangs: from the top edge of the screen, at the place it was left, as large as what it shows.
+fn island_seat(st: &State, sh: &Shared, ctx: Ctx, grown: Option<(Island, (f32, f32))>) -> Rect {
+    let (w, h) = match grown {
+        Some((Island::Pill, s)) => s,
+        _ => bar::size(st, sh, ctx, Island::Pill),
+    };
+    let centre = ctx.w * st.cfg.bar.island_x.clamp(0.0, 1.0);
+    let x = (centre - w / 2.0).round().clamp(MARGIN, (ctx.w - w - MARGIN).max(MARGIN));
+    rect(x, 0.0, w, h)
 }
 
 /// A panel of size `s` that floats next to `from`, away from the edge.
@@ -392,6 +411,29 @@ mod tests {
         assert_eq!(islands(&st, &sh, &mut ctx, None), original);
     }
 
+    #[test]
+    fn the_island_is_the_pill_alone_at_the_top() {
+        let sh = shared();
+        for (w, h) in [(1920.0, 1080.0), (2560.0, 1440.0), (1366.0, 768.0)] {
+            let (mut ctx, mut st) = screen(w, h);
+            st.cfg.bar.island = true;
+            let v = islands(&st, &sh, &mut ctx, None);
+            let pill = v.iter().find(|i| i.0 == Island::Pill).expect("the island is there").1;
+            assert_eq!((pill.y, pill.h), (0.0, crate::views::island::PILL.1), "it hangs from the top of the screen");
+            assert!((pill.cx() - w / 2.0).abs() <= 1.0, "{pill:?} on {w}");
+            // The bar keeps its own islands, on its own line at the bottom.
+            assert!(v.iter().any(|i| i.0 == Island::Status) && v.iter().any(|i| i.0 == Island::Apps));
+            let line = h - MARGIN - bar::PILL_H / 2.0;
+            for (i, r) in v.iter().filter(|i| i.0 != Island::Pill) {
+                assert!((r.cy() - line).abs() <= 1.0, "{i:?} stays on the bar at the bottom: {r:?} on {h}");
+            }
+            // What the island opens grows downward from it, and it stays where it is.
+            let v = islands(&st, &sh, &mut ctx, Some((Island::Pill, (456.0, 700.0))));
+            let pill = v.iter().find(|i| i.0 == Island::Pill).unwrap().1;
+            assert_eq!((pill.y, pill.w, pill.h), (0.0, 456.0, 700.0));
+            assert!((pill.cx() - w / 2.0).abs() <= 1.0, "the panel stays over the island: {pill:?} on {w}");
+        }
+    }
     #[test]
     fn neighbours_make_room_for_an_open_panel() {
         let sh = shared();

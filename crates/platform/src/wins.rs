@@ -741,7 +741,6 @@ pub fn shell_overlay(h: isize) -> bool {
         is_shell_overlay(&c, &exe)
     }
 }
-
 /// Windows itself says a full-screen game is running.
 pub fn game_running() -> bool {
     unsafe { SHQueryUserNotificationState().is_ok_and(|s| s == QUNS_RUNNING_D3D_FULL_SCREEN) }

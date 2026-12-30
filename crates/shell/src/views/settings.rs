@@ -365,6 +365,8 @@ fn keys_of(p: Page) -> &'static [&'static str] {
         ],
         Page::Bar => &[
             "bar.edge",
+            "bar.island",
+            "bar.island_x",
             "bar.all_screens",
             "bar.screens",
             "bar.apps_on",
@@ -671,6 +673,11 @@ fn bar(l: &mut List) {
     }
     l.section(tr("Position"));
     l.pick(tr("Place on the screen"), "", picks!(cfg.bar.edge, bar.edge; tr("Bottom") => Edge::Bottom, tr("Top") => Edge::Top, tr("Left") => Edge::Left, tr("Right") => Edge::Right));
+    l.toggle(tr("Dynamic island"), tr("The pill on its own at the top of the screen; point at it to open"), cfg.bar.island, |c| c.bar.island ^= true);
+    if cfg.bar.island {
+        l.amount(tr("Along the top"), &format!("{}%", (cfg.bar.island_x * 100.0).round() as u32), cfg.bar.island_x, Slide::IslandX);
+        l.button(tr("Island"), tr("Drag it along the edge, or set it here"), tr("Back to the middle"), Act::Set(Rc::new(|c| c.bar.island_x = 0.5)));
+    }
     l.amount(tr("Distance from the edge"), &format!("{} px", cfg.bar.distance as u32), cfg.bar.distance / Bar::DISTANCE_MAX, Slide::Distance);
     l.toggle(tr("On every screen"), "", cfg.bar.all_screens, |c| c.bar.all_screens ^= true);
     if cfg.bar.all_screens {

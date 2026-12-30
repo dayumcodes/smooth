@@ -36,6 +36,8 @@ pub enum What {
     Player,
     /// The whole month, which the clock can open.
     Calendar,
+    /// The island's own panel, opened by the pill that floats at the top of the screen.
+    IslandPanel,
     Start,
     StartFolder(u32),
     Code,
@@ -59,6 +61,27 @@ pub enum What {
     Note,
     Settings(Page),
     Welcome(u8),
+}
+
+/// Which tab of the island's panel is open.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum IslandTab {
+    Music,
+    Search,
+    Ai,
+    #[default]
+    Calendar,
+    Tasks,
+    Notes,
+    Shelf,
+    Tools,
+    Bin,
+    Pictures,
+    Chart,
+    Clock,
+    Clipboard,
+    Alerts,
+    Quick,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -190,6 +213,8 @@ pub enum Field {
 #[derive(Clone, Debug, PartialEq)]
 pub enum Slide {
     Volume,
+    /// Where the island sits along the top edge.
+    IslandX,
     Brightness(isize),
     App(String),
     Seek,
@@ -332,6 +357,7 @@ pub enum Act {
     Day(Date),
     Forecast(usize),
     Month,
+    IslandTab(IslandTab),
     EventDelete(usize),
     Field(Field),
     Submit(Field),
@@ -744,6 +770,7 @@ pub struct State {
 
     // The interface itself.
     pub tab: Tab,
+    pub island_tab: IslandTab,
     pub day: Date,
     pub month: bool,
     pub drafts: BTreeMap<Field, TextBox>,
@@ -842,6 +869,7 @@ impl State {
         let accent = smooth_core::color::rgb(0x7aa2f7);
         let now = os::util::local_now();
         State {
+            island_tab: IslandTab::Calendar,
             pal: Palette::new(true, accent, cfg.look.tint),
             cfg,
             look,

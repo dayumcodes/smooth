@@ -63,6 +63,8 @@ pub enum Grab {
     Rim(Island, f32, f32),
     /// An island being moved, and how far from its middle it is held.
     Island(Island, f32),
+    /// The island at the top edge, dragged along it.
+    IslandX,
     /// A window hanging on the pointer by its picture.
     Window,
     /// Pressed beside the switcher, which is gone. Whoever lies there is not to get the release alone.
@@ -236,6 +238,21 @@ impl App {
                         self.grab = Grab::App(key, h);
                         self.drag_app(n, at);
                     }
+                    // The island at the top moves along the edge and nowhere else.
+                    (Slot::Bar(Island::Pill), Some(d)) if far > ISLAND_DRAG && d == "island" && self.st.cfg.bar.island && !self.st.cfg.bar.locked => {
+                        self.hide_tip();
+                        self.grab = Grab::IslandX;
+                        self.drag_island_x(n, x);
+                    }
+                    (Slot::Bar(Island::Pill), None) if far > ISLAND_DRAG && self.st.cfg.bar.island && !self.st.cfg.bar.locked => {
+                        self.hide_tip();
+                        // A panel that opened under the pointer does not stop the island from moving.
+                        if self.shown.panel.is_some() {
+                            self.close(false);
+                        }
+                        self.grab = Grab::IslandX;
+                        self.drag_island_x(n, x);
+                    }
                     (slot, Some(key)) if far > APP_DRAG && *slot != Slot::Bar(Island::Apps) && !self.st.cfg.bar.locked => {
                         let (slot, place) = (*slot, *place);
                         self.hide_tip();
@@ -289,6 +306,7 @@ impl App {
                 }
             }
             Grab::Island(i, grip) => self.drag_island(n, *i, at - grip),
+            Grab::IslandX => self.drag_island_x(n, x),
             Grab::Window | Grab::Beside => {}
             Grab::Tray => self.drag_tray(),
             Grab::Sheet(from, was) => {
@@ -609,6 +627,12 @@ impl App {
                 return;
             }
         }
+        // The island opens when it is pointed at, as a notch does; a click keeps it open. Only what is at
+        // rest opens this way: a volume change or a toast is on its way out and is not asking for anything.
+        let resting = matches!(self.st.pill(), Pill::Idle | Pill::Media | Pill::Timer | Pill::Next(_));
+        if self.st.cfg.bar.island && resting && slot == Slot::Bar(Island::Pill) && matches!(&s.act, Act::Toggle(What::IslandPanel)) && self.shown.panel.is_none() {
+            return self.open_soft(What::IslandPanel, mon, r);
+        }
         if matches!(s.act, Act::Open(What::Shot)) && self.shown.panel.is_none() {
             return self.open_soft(What::Shot, mon, r);
         }
@@ -862,6 +886,7 @@ impl App {
                 self.shown.held = None;
                 self.dirty |= topic::VIEW;
             }
+            Grab::IslandX => self.keep_island_x(),
             Grab::Window => self.drop_window(),
             Grab::Tray => self.drop_tray(false),
             _ => {}
@@ -899,6 +924,7 @@ impl App {
                 self.shown.held = None;
                 self.dirty |= topic::VIEW;
             }
+            Grab::IslandX => self.keep_island_x(),
             Grab::Window => {
                 self.shown.cargo = None;
                 self.dirty |= topic::VIEW;
@@ -960,6 +986,7 @@ impl App {
             Slide::Shadows => self.set(|c| c.look.shadows = (v * 20.0).round() * 5.0),
             Slide::Corners => self.set(|c| c.look.corners = (v * 20.0).round() * 5.0),
             Slide::IconSize => self.set(|c| c.bar.icon_size = (Bar::ICON_SIZE_MIN + (Bar::ICON_SIZE_MAX - Bar::ICON_SIZE_MIN) * v).round()),
+            Slide::IslandX => self.set(|c| c.bar.island_x = v),
         }
     }
     fn slide_end(&mut self, s: &Slide) {
@@ -1068,6 +1095,27 @@ impl App {
         self.drag_island(n, i, x - grip);
     }
     /// The island is held with its middle at `x`, and the others make room where it would go.
+    /// Move the island along the top edge: the pointer's place across the screen, kept off the ends so
+    /// the whole island stays on the screen.
+    fn drag_island_x(&mut self, n: usize, x: f32) {
+        let w = self.screens.get(n).map_or(1920.0, |s| s.ctx.w);
+        let half = (crate::views::island::PILL.0 / 2.0 + 8.0) / w;
+        let f = (x / w).clamp(half, 1.0 - half);
+        if (f - self.st.cfg.bar.island_x).abs() > 0.0005 {
+            self.st.cfg.bar.island_x = f;
+            self.dirty |= topic::VIEW;
+            // Written while it moves, so the place is kept even if the release goes astray.
+            self.unsaved.config = true;
+            self.after(Tick::Save, 900);
+        }
+    }
+    /// Keep where the island was left along the top edge. The live config already holds the new place,
+    /// so `set` would see nothing to do and write nothing: say it is unsaved here instead.
+    fn keep_island_x(&mut self) {
+        self.dirty |= topic::VIEW;
+        self.unsaved.config = true;
+        self.after(Tick::Save, 400);
+    }
     fn drag_island(&mut self, n: usize, i: Island, x: f32) {
         self.shown.held = Some((self.screens[n].m.id, i, x));
         self.dirty |= topic::VIEW;

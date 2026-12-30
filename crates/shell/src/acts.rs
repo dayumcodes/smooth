@@ -475,6 +475,10 @@ impl App {
                 self.st.forecast = n;
                 self.dirty |= topic::VIEW;
             }
+            Act::IslandTab(t) => {
+                self.st.island_tab = t;
+                self.dirty |= topic::VIEW;
+            }
             Act::Month => {
                 // The one for a to-do may have to leave.
                 self.set_field(None);

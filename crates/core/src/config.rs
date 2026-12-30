@@ -472,6 +472,10 @@ pub struct Look {
 pub struct Bar {
     pub edge: Edge,
     /// The islands in the middle, and those at the two ends of the screen, each from left to right. None is there twice.
+    /// The pill on its own at the top of the screen, while the bar keeps the rest.
+    pub island: bool,
+    /// Where the island sits along the top edge: 0 at the left, 0.5 in the middle, 1 at the right.
+    pub island_x: f32,
     pub order: Vec<Island>,
     pub left: Vec<Island>,
     pub right: Vec<Island>,
@@ -1131,6 +1135,8 @@ impl Default for Bar {
         use Island::*;
         Self {
             edge: Edge::Bottom,
+            island: false,
+            island_x: 0.5,
             order: vec![Disk, Memory, Cpu, Status, Pill, Apps, Ai],
             left: vec![],
             right: vec![],
@@ -1892,6 +1898,16 @@ mod tests {
         }
         assert!(Engine::KNOWN.iter().all(|k| site(k.2).is_some()));
         assert_eq!(Engine::KNOWN.len() + 1, Engine::ALL.len());
+    }
+    #[test]
+    fn the_island_leaves_the_bar_where_it_is() {
+        let mut c = Config::default();
+        c.bar.island = true;
+        let back = Config::parse(&toml::to_string_pretty(&c).unwrap());
+        assert!(back.bar.island, "the island survives a round trip");
+        assert_eq!(back.bar.edge, Edge::Bottom, "and the bar stays where it was");
+        let hand = Config::parse("[bar]\nisland = true\nedge = \"bottom\"\n");
+        assert_eq!((hand.bar.island, hand.bar.edge), (true, Edge::Bottom), "a hand-written one too");
     }
     #[test]
     fn values_are_clamped() {

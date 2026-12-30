@@ -108,6 +108,9 @@ impl<'a, 'p> Flow<'_, 'a, 'p> {
 }
 
 pub fn size(st: &State, sh: &Shared, ctx: Ctx, i: Island) -> (f32, f32) {
+    if i == Island::Pill && st.cfg.bar.island {
+        return crate::views::island::PILL;
+    }
     let mut f = Flow::new(None, sh, st, ctx, i);
     island(&mut f, st, ctx, i);
     f.size()
@@ -156,6 +159,9 @@ pub fn draw(ui: &mut Ui, i: Island) {
             Island::Pill if upright => Some(s.detail.clone()),
             _ => None,
         };
+    }
+    if i == Island::Pill && st.cfg.bar.island {
+        return crate::views::island::rest(ui);
     }
     island(&mut Flow::new(Some(ui), sh, st, ctx, i), st, ctx, i);
 }
@@ -235,6 +241,9 @@ fn detail(st: &State, i: Island, monitor: isize) -> String {
 
 /// Islands that are one big button: what they are called and what they open.
 fn whole(st: &State, i: Island, monitor: isize) -> Option<(String, Act)> {
+    if i == Island::Pill && st.cfg.bar.island {
+        return Some((tr("Island").to_string(), Act::Toggle(What::IslandPanel)));
+    }
     let w = |s: &'static str| Some((tr(s).to_string(), Act::Toggle(What::Widget(i))));
     match i {
         Island::Pill => Some(match st.pill(monitor) {

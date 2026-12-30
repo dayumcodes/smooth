@@ -1,0 +1,111 @@
+name: island 071 build
+on:
+  push:
+    branches: [island-071]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  RUSTFLAGS: -Ctarget-feature=+crt-static
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup update stable --no-self-update && rustup default stable
+      - name: Build
+        run: cargo build --release --locked -p smooth-shell
+      - name: It says what it should
+        run: target\release\smooth.exe --version
+      - name: It starts on a fresh Windows, without the Visual C++ runtime
+        shell: bash
+        run: "! grep -aqi vcruntime140 target/release/smooth.exe"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: smooth-island-071
+          path: target/release/smooth.exe
+          if-no-files-found: error
+      - name: Run it and look at the island
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          $home2 = "$env:RUNNER_TEMP\smoothhome"
+          New-Item -ItemType Directory -Force -Path $home2 | Out-Null
+          Set-Content -Path "$home2\config.toml" -Value "[bar]`nisland = true`nisland_x = 0.5`n"
+          $env:SMOOTH_HOME = $home2
+          Add-Type -AssemblyName System.Drawing
+          Add-Type @"
+          using System;
+          using System.Text;
+          using System.Collections.Generic;
+          using System.Runtime.InteropServices;
+          public class W {
+            public delegate bool EnumProc(IntPtr h, IntPtr l);
+            [DllImport("user32.dll")] public static extern bool EnumWindows(EnumProc f, IntPtr l);
+            [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+            [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
+            [DllImport("user32.dll")] public static extern int GetClassName(IntPtr h, StringBuilder s, int n);
+            [DllImport("user32.dll")] public static extern int GetWindowTextW(IntPtr h, StringBuilder s, int n);
+            [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
+            [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+            [DllImport("user32.dll")] public static extern void mouse_event(uint f, uint x, uint y, uint d, UIntPtr e);
+            [StructLayout(LayoutKind.Sequential)] public struct RECT { public int L, T, R, B; }
+            public static List<string> List(uint pid) {
+              var o = new List<string>();
+              EnumWindows((h, l) => {
+                uint p; GetWindowThreadProcessId(h, out p);
+                if (p == pid && IsWindowVisible(h)) {
+                  RECT r; GetWindowRect(h, out r);
+                  var c = new StringBuilder(256); GetClassName(h, c, 256);
+                  var t = new StringBuilder(256); GetWindowTextW(h, t, 256);
+                  o.Add(c.ToString() + " | " + t.ToString() + " | " + r.L + "," + r.T + "," + (r.R - r.L) + "x" + (r.B - r.T));
+                }
+                return true;
+              }, IntPtr.Zero);
+              return o;
+            }
+            public static void Move(int x, int y) { SetCursorPos(x, y); mouse_event(0x0001, 0, 0, 0, UIntPtr.Zero); }
+            public static void Click() { mouse_event(0x0002, 0, 0, 0, UIntPtr.Zero); mouse_event(0x0004, 0, 0, 0, UIntPtr.Zero); }
+          }
+          "@
+          function Shot($name) {
+            $b = New-Object System.Drawing.Bitmap 1920, 1080
+            $g = [System.Drawing.Graphics]::FromImage($b)
+            $g.CopyFromScreen(0, 0, 0, 0, $b.Size)
+            $b.Save("$env:RUNNER_TEMP\$name")
+            $g.Dispose(); $b.Dispose()
+          }
+          $p = Start-Process -FilePath "target\release\smooth.exe" -PassThru
+          Start-Sleep -Seconds 10
+          "--- windows after start" | Out-File -FilePath "$env:RUNNER_TEMP\windows.txt" -Encoding utf8
+          [W]::List([uint32]$p.Id) | Out-File -FilePath "$env:RUNNER_TEMP\windows.txt" -Append -Encoding utf8
+          Shot "shot1-rest.png"
+          $pill = [W]::List([uint32]$p.Id) | Where-Object { $_ -match 'x30$' } | Select-Object -First 1
+          "pill: $pill" | Out-File -FilePath "$env:RUNNER_TEMP\windows.txt" -Append -Encoding utf8
+          [W]::Move(960, 15)
+          Start-Sleep -Seconds 2
+          Shot "shot2-hover.png"
+          [W]::List([uint32]$p.Id) | Out-File -FilePath "$env:RUNNER_TEMP\windows.txt" -Append -Encoding utf8
+          [W]::Move(960, 60)
+          Start-Sleep -Milliseconds 400
+          [W]::Click()
+          Start-Sleep -Seconds 2
+          Shot "shot3-open.png"
+          "--- windows after hover and click" | Out-File -FilePath "$env:RUNNER_TEMP\windows.txt" -Append -Encoding utf8
+          [W]::List([uint32]$p.Id) | Out-File -FilePath "$env:RUNNER_TEMP\windows.txt" -Append -Encoding utf8
+          Get-Content "$env:RUNNER_TEMP\config.toml" | Out-File -FilePath "$env:RUNNER_TEMP\windows.txt" -Append -Encoding utf8
+          if (Test-Path "$home2\config.toml") { "--- config after run" | Out-File -FilePath "$env:RUNNER_TEMP\windows.txt" -Append -Encoding utf8; Get-Content "$home2\config.toml" | Out-File -FilePath "$env:RUNNER_TEMP\windows.txt" -Append -Encoding utf8 }
+          Stop-Process -Id $p.Id -Force
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: island-smoke
+          path: |
+            ${{ runner.temp }}/shot1-rest.png
+            ${{ runner.temp }}/shot2-hover.png
+            ${{ runner.temp }}/shot3-open.png
+            ${{ runner.temp }}/windows.txt
+          if-no-files-found: warn

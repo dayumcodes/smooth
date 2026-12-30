@@ -539,6 +539,15 @@ pub fn month_year(d: crate::date::Date) -> String {
 pub fn month_and_year(month: &str, year: &str) -> String {
     current().head().month_year.replace("{month}", month).replace("{year}", year)
 }
+/// The month in three letters, as the closed island's clock writes it ("25 Dec").
+pub fn month_short(m: u8) -> &'static str {
+    let i = (m.max(1) as usize - 1) % 12;
+    if polish() {
+        MONTHS_SHORT_PL[i]
+    } else {
+        MONTHS_SHORT[i]
+    }
+}
 /// Polish names of days are written small, but not at the beginning of a line.
 pub fn capital(s: &str) -> String {
     let mut c = s.chars();
