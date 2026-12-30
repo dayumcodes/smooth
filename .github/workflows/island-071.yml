@@ -72,40 +72,45 @@ jobs:
           }
           "@
           function Shot($name) {
-            $b = New-Object System.Drawing.Bitmap 1920, 1080
+            $b = New-Object System.Drawing.Bitmap 1024, 768
             $g = [System.Drawing.Graphics]::FromImage($b)
             $g.CopyFromScreen(0, 0, 0, 0, $b.Size)
             $b.Save("$env:RUNNER_TEMP\$name")
             $g.Dispose(); $b.Dispose()
           }
-          $p = Start-Process -FilePath "target\release\smooth.exe" -PassThru
-          Start-Sleep -Seconds 10
-          "--- windows after start" | Out-File -FilePath "$env:RUNNER_TEMP\windows.txt" -Encoding utf8
-          [W]::List([uint32]$p.Id) | Out-File -FilePath "$env:RUNNER_TEMP\windows.txt" -Append -Encoding utf8
-          Shot "shot1-rest.png"
-          $pill = [W]::List([uint32]$p.Id) | Where-Object { $_ -match 'x30$' } | Select-Object -First 1
-          "pill: $pill" | Out-File -FilePath "$env:RUNNER_TEMP\windows.txt" -Append -Encoding utf8
-          [W]::Move(960, 15)
-          Start-Sleep -Seconds 2
-          Shot "shot2-hover.png"
-          [W]::List([uint32]$p.Id) | Out-File -FilePath "$env:RUNNER_TEMP\windows.txt" -Append -Encoding utf8
-          [W]::Move(960, 60)
-          Start-Sleep -Milliseconds 400
-          [W]::Click()
-          Start-Sleep -Seconds 2
-          Shot "shot3-open.png"
-          "--- windows after hover and click" | Out-File -FilePath "$env:RUNNER_TEMP\windows.txt" -Append -Encoding utf8
-          [W]::List([uint32]$p.Id) | Out-File -FilePath "$env:RUNNER_TEMP\windows.txt" -Append -Encoding utf8
-          Get-Content "$env:RUNNER_TEMP\config.toml" | Out-File -FilePath "$env:RUNNER_TEMP\windows.txt" -Append -Encoding utf8
-          if (Test-Path "$home2\config.toml") { "--- config after run" | Out-File -FilePath "$env:RUNNER_TEMP\windows.txt" -Append -Encoding utf8; Get-Content "$home2\config.toml" | Out-File -FilePath "$env:RUNNER_TEMP\windows.txt" -Append -Encoding utf8 }
-          Stop-Process -Id $p.Id -Force
+          function Run-Island($cfg, $tag) {
+            Set-Content -Path "$home2\config.toml" -Value $cfg
+            $p = Start-Process -FilePath "target\release\smooth.exe" -PassThru
+            Start-Sleep -Seconds 8
+            (New-Object -ComObject Shell.Application).MinimizeAll()
+            Start-Sleep -Seconds 2
+            [W]::Move(500, 400)
+            Start-Sleep -Milliseconds 400
+            Shot "$tag-1-rest.png"
+            $line = [W]::List([uint32]$p.Id) | Where-Object { $_ -match 'x30$' } | Select-Object -First 1
+            "$tag pill: $line" | Out-File -FilePath "$env:RUNNER_TEMP\windows.txt" -Append -Encoding utf8
+            if ($line -match '\| (\d+),(\d+),(\d+)x(\d+)$') {
+              $cx = [int]$matches[1] + [int]([int]$matches[3] / 2)
+              $cy = [int]$matches[2] + [int]([int]$matches[4] / 2)
+              [W]::Move($cx, $cy)
+              Start-Sleep -Seconds 2
+              Shot "$tag-2-hover.png"
+              [W]::Click()
+              Start-Sleep -Seconds 2
+              Shot "$tag-3-open.png"
+              "$tag clicked at $cx,$cy" | Out-File -FilePath "$env:RUNNER_TEMP\windows.txt" -Append -Encoding utf8
+            }
+            [W]::List([uint32]$p.Id) | Out-File -FilePath "$env:RUNNER_TEMP\windows.txt" -Append -Encoding utf8
+            Stop-Process -Id $p.Id -Force
+            Start-Sleep -Seconds 2
+          }
+          Run-Island "[bar]`nisland = true`nisland_x = 0.5`n" "bottom"
+          Run-Island "[bar]`nisland = true`nisland_x = 0.5`nedge = `"right`"`n" "right"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: island-smoke
           path: |
-            ${{ runner.temp }}/shot1-rest.png
-            ${{ runner.temp }}/shot2-hover.png
-            ${{ runner.temp }}/shot3-open.png
+            ${{ runner.temp }}/*.png
             ${{ runner.temp }}/windows.txt
           if-no-files-found: warn
