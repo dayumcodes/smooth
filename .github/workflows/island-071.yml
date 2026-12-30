@@ -87,19 +87,15 @@ jobs:
             [W]::Move(500, 400)
             Start-Sleep -Milliseconds 400
             Shot "$tag-1-rest.png"
-            $line = [W]::List([uint32]$p.Id) | Where-Object { $_ -match 'x30$' } | Select-Object -First 1
-            "$tag pill: $line" | Out-File -FilePath "$env:RUNNER_TEMP\windows.txt" -Append -Encoding utf8
-            if ($line -match '\| (\d+),(\d+),(\d+)x(\d+)$') {
-              $cx = [int]$matches[1] + [int]([int]$matches[3] / 2)
-              $cy = [int]$matches[2] + [int]([int]$matches[4] / 2)
-              [W]::Move($cx, $cy)
-              Start-Sleep -Seconds 2
-              Shot "$tag-2-hover.png"
-              [W]::Click()
-              Start-Sleep -Seconds 2
-              Shot "$tag-3-open.png"
-              "$tag clicked at $cx,$cy" | Out-File -FilePath "$env:RUNNER_TEMP\windows.txt" -Append -Encoding utf8
-            }
+            $cx = 512
+            $cy = 15
+            [W]::Move($cx, $cy)
+            Start-Sleep -Seconds 2
+            Shot "$tag-2-hover.png"
+            [W]::Click()
+            Start-Sleep -Seconds 3
+            Shot "$tag-3-open.png"
+            "$tag clicked at $cx,$cy" | Out-File -FilePath "$env:RUNNER_TEMP\windows.txt" -Append -Encoding utf8
             [W]::List([uint32]$p.Id) | Out-File -FilePath "$env:RUNNER_TEMP\windows.txt" -Append -Encoding utf8
             Stop-Process -Id $p.Id -Force
             Start-Sleep -Seconds 2
